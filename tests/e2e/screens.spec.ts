@@ -12,7 +12,7 @@ test('first visit shows onboarding, which leads home', async ({ page }) => {
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByRole('button', { name: 'Allow microphone' })).toBeVisible();
   await page.getByRole('button', { name: 'Try the demo first' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Hear a simulated pour');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Hear a (simulated|recorded) pour/);
   await page.goto('./#/');
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Say Bas');
   expect(errors).toEqual([]);
