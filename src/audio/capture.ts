@@ -138,7 +138,14 @@ async function wireMic(stream: MediaStream, ctx: AudioContext): Promise<Capture>
 
 /** Plays a recording through the speakers and feeds the same samples to the engine. */
 export async function openRecording(samples: Float32Array, sampleRate: number): Promise<Capture & { start(): void; onPlaybackEnd(fn: () => void): void }> {
-  const ctx = new AudioContext({ latencyHint: 'interactive' });
+  // Run at the recording's own rate when the browser allows it, so the engine hears exactly the
+  // recorded samples (no resampling) and the demo gives the same result on every computer.
+  let ctx: AudioContext;
+  try {
+    ctx = new AudioContext({ latencyHint: 'interactive', sampleRate });
+  } catch {
+    ctx = new AudioContext({ latencyHint: 'interactive' });
+  }
   if (ctx.state === 'suspended') await ctx.resume();
   const buffer = ctx.createBuffer(1, samples.length, sampleRate);
   buffer.copyToChannel(new Float32Array(samples), 0);

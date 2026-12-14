@@ -5,7 +5,7 @@ import { announce, button, h } from '../dom';
 const STEPS = [
   {
     title: 'Say Bas listens to your cup',
-    body: 'As a cup fills, the sound of pouring rises in pitch. Say Bas follows that sound and says stop before the cup is full. "Bas" means "enough" in Urdu.',
+    body: 'As a cup fills, the sound of pouring rises in pitch. Say Bas follows that sound and says "Bas!" before the cup is full. "Bas" means "enough" in Urdu. You can switch it to "Stop!" in Settings.',
   },
   {
     title: 'Phone next to the cup',

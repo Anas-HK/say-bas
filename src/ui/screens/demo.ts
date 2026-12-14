@@ -16,6 +16,9 @@ export interface DemoMeta {
   reachedTargetSec: number | null;
   reachedTargetSource: string;
   description: string;
+  /** Where a recording made by someone else came from, and the link text for it. */
+  source?: string;
+  sourceLabel?: string;
 }
 
 export function demoScreen(root: HTMLElement): Cleanup {
@@ -41,8 +44,8 @@ export function demoScreen(root: HTMLElement): Cleanup {
         `No mug or phone needed. This plays ${meta.synthetic ? 'a simulated pour' : 'a recorded pour'} through your speakers and runs the real Say Bas engine on it, exactly as it runs on the microphone.`,
       ),
       h('p', { class: meta.synthetic ? 'badge warn' : 'badge ok', 'data-testid': 'demo-label' }, meta.label),
-      h('p', { class: 'muted' }, meta.description),
-      h('p', { class: 'muted' }, 'Watch the green line climb: that is the cup\'s tone rising as it fills. The dashed amber line is the stop level.'),
+      h('p', { class: 'muted' }, meta.description, ...(meta.source ? [' ', h('a', { href: meta.source, target: '_blank', rel: 'noopener' }, meta.sourceLabel ?? 'Source')] : [])),
+      h('p', { class: 'muted' }, 'Watch the green line climb: that is the cup\'s tone rising as it fills. The amber line across it is the stop level.'),
       button('Play the pour', () => void play(meta), { class: 'btn btn-primary btn-big', id: 'demo-play' }),
       h('p', { class: 'muted' }, 'Have a mug and a bottle of water? ', h('a', { href: '#/pour' }, 'Try it live'), ' on an Android phone.'),
     );
@@ -74,6 +77,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
     );
     section.querySelector<HTMLElement>('h1')?.focus();
     let stopEvent: Extract<EngineEvent, { type: 'stop' }> | null = null;
+    let repeats = 0;
     session = new PourSession(
       {
         mode: 'demo',
@@ -89,6 +93,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
         onFrame: (f) => live?.frame(f),
         onEvent: (e) => {
           if (e.type === 'stop') stopEvent = e;
+          if (e.type === 'stillPouring') repeats++;
         },
         onDone: () => {
           playing = false;
@@ -101,6 +106,9 @@ export function demoScreen(root: HTMLElement): Cleanup {
               lines.push(
                 h('p', {}, `The water reached the stop level at ${meta.reachedTargetSec.toFixed(2)} s (${meta.reachedTargetSource}). That is ${lead.toFixed(2)} s of warning, against a planned ${meta.reactionSec.toFixed(2)} s reaction time.`),
               );
+            } else {
+              const again = repeats > 0 ? ' The person in the recording could not hear Say Bas and kept pouring, so it said it again.' : '';
+              lines.push(h('p', {}, `This glass was not measured, so the demo shows when Say Bas spoke, not how close to the level it was.${again}`));
             }
           } else {
             lines.push(h('p', { class: 'lead' }, 'The demo ended before a stop.'));

@@ -56,13 +56,13 @@ file,cup,cup_diameter_cm,cup_height_cm,temp,room,role,final_gap_cm,tester,notes
 
 3. Run `npm run eval -- --plot`. The tables in `docs/EVALUATION.md` update, and `eval/report.html` shows a plot of every recording.
 
-## Replacing the synthetic judge demo with a real pour
+## Replacing the judge demo with your own pour
 
 Pick your clearest cold, quiet test recording (steady green line, ending near the rim), then:
 
 ```bash
-# Downsample to 16 kHz mono to keep the download small (about 300 KB for 10 s)
-ffmpeg -i data/pours/YOUR_FILE.wav -ac 1 -ar 16000 -c:a pcm_s16le public/demo/pour.wav
+# Mono 16-bit at the phone's own rate. The demo runs at the file's rate, so it hears exactly what the phone heard.
+ffmpeg -i data/pours/YOUR_FILE.wav -ac 1 -ar 48000 -c:a pcm_s16le public/demo/pour.wav
 ```
 
 Then edit `public/demo/demo.json`:

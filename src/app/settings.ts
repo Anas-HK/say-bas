@@ -1,14 +1,16 @@
 import type { Sensitivity } from '../engine/engine';
 import { DEFAULT_REACTION, effectiveReaction, type ReactionState } from './reaction';
 
+export type StopSound = 'bas' | 'voice' | 'chime';
+
 export interface Settings {
   onboarded: boolean;
   beeps: boolean;
   vibration: boolean;
   /** Spoken guidance such as "Pour now". Turn off if TalkBack already reads the screen aloud. */
   voice: boolean;
-  /** What plays at the stop moment. */
-  stopSound: 'voice' | 'chime';
+  /** What plays at the stop moment: a voice saying "Bas" (Urdu for enough), a voice saying "Stop", or a chime. */
+  stopSound: StopSound;
   reactionMode: 'auto' | 'manual';
   manualReactionSec: number;
   reaction: ReactionState;
@@ -25,7 +27,7 @@ export const DEFAULT_SETTINGS: Settings = {
   beeps: true,
   vibration: true,
   voice: true,
-  stopSound: 'voice',
+  stopSound: 'bas',
   reactionMode: 'auto',
   manualReactionSec: 0.6,
   reaction: DEFAULT_REACTION,

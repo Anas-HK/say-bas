@@ -8,8 +8,8 @@ Turn on TalkBack: Settings > Accessibility > TalkBack. Swipe right moves to the 
 | 2 | Allow microphone | Chrome's permission prompt is readable; after allowing, the home screen heading is read | [TO FILL] |
 | 3 | Home: swipe through | "Say Bas", tagline, "Start. Put the phone next to the cup...", the cup and level, then the tiles | [TO FILL] |
 | 4 | Double-tap Start | TalkBack reads "Pouring", then stays quiet. After about 2 s: a beep and Say Bas's own voice says "Pour now" | [TO FILL] |
-| 5 | Pour | Beeps speed up as the cup fills; then the "Stop!" voice clip and one short vibration. TalkBack stays quiet while the microphone listens (its voice would be heard as pouring) | [TO FILL] |
-| 6 | Keep pouring after stop | "Stop!" repeats with a longer vibration, about every 1.5 s | [TO FILL] |
+| 5 | Pour | Beeps speed up as the cup fills; then the "Bas!" voice clip (or "Stop!", if chosen in Settings) and one short vibration. TalkBack stays quiet while the microphone listens (its voice would be heard as pouring) | [TO FILL] |
+| 6 | Keep pouring after stop | "Bas!" repeats with a longer vibration, about every 1.5 s | [TO FILL] |
 | 7 | Result | "How did it go?" heading gets focus; three rating buttons are reachable; "Saved" is read after rating | [TO FILL] |
 | 8 | Voice prompts off, TalkBack on | TalkBack reads only the short prompts ("Pour now", "Move the phone closer") while listening, and the pour still works | [TO FILL] |
 | 9 | Teach a cup | Name chips and fields have labels; "Cup saved" is read at the end | [TO FILL] |

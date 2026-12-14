@@ -32,7 +32,7 @@ Each of these was found by a test or a review and changed the code. The numbers 
 
 **What broke.** The spoken "Stop!" itself kept the microphone loud, so the end of the pour (and the person's reaction time) was measured late.
 
-**What changed.** While Say Bas is speaking, the detector ignores those frames. If the pour ended under the voice, it records the middle of that span and marks the time as an estimate. The voice clip was trimmed to 0.29 s.
+**What changed.** While Say Bas is speaking, the detector ignores those frames. If the pour ended under the voice, it records the middle of that span and marks the time as an estimate. The voice clip was trimmed to 0.29 s. On 15 December the robotic Windows voice was replaced with natural ones ("Bas!" 0.27 s, "Stop!" 0.32 s), kept just as short for the same reason.
 
 ### 4. Offline mode failed on the second visit
 

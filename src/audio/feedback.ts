@@ -22,8 +22,12 @@ export interface FeedbackOptions {
   beeps: boolean;
   vibration: boolean;
   voice: boolean;
-  stopSound: 'voice' | 'chime';
+  /** 'bas' and 'voice' play a recorded word ("Bas!" or "Stop!"); 'chime' plays two bright notes. */
+  stopSound: 'bas' | 'voice' | 'chime';
 }
+
+/** The short spoken clip for each voice option. Kept under about 0.4 s: the microphone is masked while it plays. */
+const STOP_CLIPS = { bas: 'sounds/bas.wav', voice: 'sounds/stop.wav' } as const;
 
 export class Feedback {
   private beepTimes: number[] = [];
@@ -45,8 +49,9 @@ export class Feedback {
   ) {}
 
   async load(): Promise<void> {
+    if (this.opts.stopSound === 'chime') return;
     try {
-      const res = await fetch(new URL('sounds/stop.wav', document.baseURI).href);
+      const res = await fetch(new URL(STOP_CLIPS[this.opts.stopSound], document.baseURI).href);
       const bytes = await res.arrayBuffer();
       this.stopClip = await this.ctx.decodeAudioData(bytes);
     } catch {
@@ -126,7 +131,7 @@ export class Feedback {
 
   stopAlert(urgent = false): void {
     this.intervalSec = null;
-    // Nothing may talk over "Stop!".
+    // Nothing may talk over the stop alert.
     try {
       if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
     } catch {
@@ -135,7 +140,7 @@ export class Feedback {
     this.speaking = false;
     const t = this.ctx.currentTime + 0.005;
     let soundEnd: number;
-    if (this.opts.stopSound === 'voice' && this.stopClip) {
+    if (this.opts.stopSound !== 'chime' && this.stopClip) {
       const src = this.ctx.createBufferSource();
       src.buffer = this.stopClip;
       const g = this.ctx.createGain();

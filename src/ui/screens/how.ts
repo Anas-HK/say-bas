@@ -101,7 +101,7 @@ export function howScreen(root: HTMLElement): void {
         {},
         h('li', {}, h('strong', {}, 'Physics, not AI. '), 'A short, explainable calculation runs on the phone for each slice of sound (well under a millisecond per slice on a laptop). No model to download, no internet, no account, nothing to break.'),
         h('li', {}, h('strong', {}, 'Voice processing off. '), 'Phones normally clean up the microphone for calls, which would erase the very tone we need. Say Bas asks the browser to switch that off and shows what was actually applied in the Test Lab recorder.'),
-        h('li', {}, h('strong', {}, 'It does not listen to itself. '), 'With echo cancellation off, the phone hears its own speaker. Progress beeps are pitched at 250 Hz, under the 300 to 4000 Hz band where cups ring, and the tracker ignores their harmonics. The voice, the "Stop!" alert and the vibration are masked. While it listens, Say Bas keeps the screen reader quiet, because the microphone would hear it too.'),
+        h('li', {}, h('strong', {}, 'It does not listen to itself. '), 'With echo cancellation off, the phone hears its own speaker. Progress beeps are pitched at 250 Hz, under the 300 to 4000 Hz band where cups ring, and the tracker ignores their harmonics. The voice prompts, the spoken "Bas!" (or "Stop!") alert and the vibration are masked. While it listens, Say Bas keeps the screen reader quiet, because the microphone would hear it too.'),
         h('li', {}, h('strong', {}, 'Teach with cold water. '), 'Teaching a cup takes one pour of cold water, where checking with a finger is safe. After that, hot drinks can be poured without touching the cup.'),
       ),
       h('h2', {}, 'Limits'),

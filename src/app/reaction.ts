@@ -17,7 +17,7 @@ export interface ReactionState {
 }
 
 export const REACTION_LIMITS = { min: 0.25, max: 1.6, offsetMin: -0.4, offsetMax: 0.6 } as const;
-/** Slower than this after "Stop!" is not a reaction, it is someone deciding to keep pouring. */
+/** Slower than this after the stop alert is not a reaction, it is someone deciding to keep pouring. */
 const MAX_OBSERVED_SEC = 2;
 const MAX_STEP_SEC = 0.25;
 

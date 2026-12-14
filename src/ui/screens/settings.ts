@@ -89,7 +89,8 @@ export function settingsScreen(root: HTMLElement): void {
         toggle('vibration', 'Vibrate at stop', 'Android only.'),
         toggle('voice', 'Voice prompts', 'Spoken guidance like "Pour now". Keep this on with TalkBack: while listening, Say Bas keeps TalkBack quiet (the microphone would hear it) and speaks for itself.'),
         radios('stopSound', 'Stop sound', [
-          ['voice', 'A voice saying "Stop"'],
+          ['bas', 'Voice: "Bas!" (stop, enough)'],
+          ['voice', 'Voice: "Stop!"'],
           ['chime', 'A bright chime'],
         ]),
       ),
