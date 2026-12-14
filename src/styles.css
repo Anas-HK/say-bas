@@ -443,6 +443,8 @@ h2:focus {
   background: var(--stop);
   border-color: var(--stop);
   color: var(--stop-ink);
+  /* The alert is instant: a fade would show dark text on a still-dark box for a moment. */
+  transition: none;
 }
 .live[data-state='stop'] .status-detail,
 .live[data-state='still'] .status-detail {
@@ -451,6 +453,7 @@ h2:focus {
 body[data-state='stop'],
 body[data-state='still'] {
   background: #3d0d09;
+  transition: none;
 }
 
 .live-visuals {
