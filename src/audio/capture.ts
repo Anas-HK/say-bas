@@ -3,7 +3,7 @@
  * recording played through the speakers (judge demo). Both go through the same capture worklet.
  */
 
-export type MicError = 'blocked' | 'no-mic' | 'insecure' | 'unsupported' | 'busy' | 'unknown';
+export type MicError = 'blocked' | 'no-mic' | 'insecure' | 'unsupported' | 'busy' | 'timeout' | 'unknown';
 
 export class MicOpenError extends Error {
   constructor(readonly kind: MicError, message: string) {
@@ -30,10 +30,22 @@ export interface Capture {
 
 const WORKLET_URL = new URL('capture-worklet.js', document.baseURI).href;
 
+function permissionHelp(): string {
+  const site = location.hostname;
+  if (/Android/i.test(navigator.userAgent)) {
+    return 'In Brave or Chrome, open Settings → Site settings → Microphone. Allow sites to ask and remove ' +
+      site + ' from the blocked list. In Android Settings → Apps → your browser → Permissions, allow Microphone while using the app. Then try again.';
+  }
+  return 'Open the site controls beside the address bar, allow Microphone for ' + site +
+    ' and check your device’s microphone permission for this browser. Then try again.';
+}
+
 export function describeMicError(kind: MicError): string {
   switch (kind) {
     case 'blocked':
-      return 'The microphone is blocked. Allow it in your browser\'s site settings for Say Bas, then try again.';
+      return 'Microphone access is blocked. ' + permissionHelp();
+    case 'timeout':
+      return 'No response to the microphone request. ' + permissionHelp();
     case 'no-mic':
       return 'No microphone was found on this device.';
     case 'insecure':
@@ -43,7 +55,7 @@ export function describeMicError(kind: MicError): string {
     case 'busy':
       return 'Another app is using the microphone. Close it and try again.';
     default:
-      return 'The microphone could not be started.';
+      return 'The microphone could not be started. ' + permissionHelp();
   }
 }
 
@@ -82,17 +94,47 @@ async function attachWorklet(ctx: AudioContext, source: AudioNode, listeners: ((
   return proc;
 }
 
-export async function openMic(): Promise<Capture> {
+// Keep getUserMedia in the tap handler. A browser can leave a request pending indefinitely.
+async function requestStream(audio: boolean | MediaTrackConstraints): Promise<MediaStream> {
   if (!window.isSecureContext) throw new MicOpenError('insecure', describeMicError('insecure'));
   if (!navigator.mediaDevices?.getUserMedia) throw new MicOpenError('unsupported', describeMicError('unsupported'));
-  let stream: MediaStream;
+  let timer: number | undefined;
   try {
-    stream = await navigator.mediaDevices.getUserMedia({
-      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
+    const pending = navigator.mediaDevices.getUserMedia({ audio });
+    const timeout = new Promise<never>((_, reject) => {
+      timer = window.setTimeout(() => {
+        // A permission prompt cannot be dismissed by the site. Release a late grant.
+        void pending.then(stream => stream.getTracks().forEach(track => track.stop()), () => undefined);
+        reject(new MicOpenError('timeout', describeMicError('timeout')));
+      }, 30000);
     });
+    return await Promise.race([pending, timeout]);
   } catch (err) {
+    if (err instanceof MicOpenError) throw err;
+    // Some Chromium builds return NotSupportedError even when permission is denied.
+    try {
+      const permission = await navigator.permissions.query({ name: 'microphone' as PermissionName });
+      if (permission.state === 'denied') throw new MicOpenError('blocked', describeMicError('blocked'));
+    } catch (permissionError) {
+      if (permissionError instanceof MicOpenError) throw permissionError;
+      // The Permissions API is optional. Keep the original capture error.
+    }
     throw classify(err);
+  } finally {
+    window.clearTimeout(timer);
   }
+}
+
+/** Check access without opening an audio graph, storing samples or starting a pour. */
+export async function checkMicrophone(): Promise<void> {
+  const stream = await requestStream(true);
+  stream.getTracks().forEach(track => track.stop());
+}
+
+export async function openMic(): Promise<Capture> {
+  const stream = await requestStream({
+    echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1,
+  });
   let ctx: AudioContext | null = null;
   try {
     ctx = new AudioContext({ latencyHint: 'interactive' });

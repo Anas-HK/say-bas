@@ -25,3 +25,10 @@ test('teach a cup with one pour, then it becomes the selected cup', async ({ pag
   await expect(page.getByRole('group', { name: 'Steel glass' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('an existing grant confirms microphone access without a new prompt', async ({ page }) => {
+  await page.goto('./#/teach');
+  await page.getByRole('button', { name: 'Enable microphone' }).click();
+  await expect(page.locator('.mic-check')).toContainText('Microphone access confirmed');
+  await expect(page.getByRole('button', { name: 'Start teaching' })).toBeEnabled();
+});

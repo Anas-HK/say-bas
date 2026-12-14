@@ -1,3 +1,4 @@
+import { checkMicrophone } from '../../audio/capture';
 import { PourSession, type SessionOutcome } from '../../app/session';
 import { loadSettings, updateSettings } from '../../app/settings';
 import { gapFromHz } from '../../engine/physics';
@@ -41,9 +42,26 @@ export async function teachScreen(root: HTMLElement, params: URLSearchParams): P
     );
 
   const intro = () => {
+    const start = button('Start teaching', listen, { class: 'btn btn-primary btn-big' });
+    const info = h('p', { role: 'status', class: 'muted' }, 'Check access before pouring. This briefly opens the microphone and releases it.');
+    const enable = button('Enable microphone', async () => {
+      enable.disabled = start.disabled = true;
+      info.textContent = 'Tap Allow if asked. If access is already allowed, no prompt is needed.';
+      try {
+        await checkMicrophone();
+        info.textContent = 'Microphone access confirmed. Choose your glass, then tap Start teaching.';
+        enable.textContent = 'Check microphone again';
+      } catch (err) {
+        info.textContent = (err as Error).message;
+        enable.textContent = 'Retry microphone';
+      } finally {
+        enable.disabled = start.disabled = false;
+      }
+    }, { class: 'btn btn-secondary' });
     section.replaceChildren(
       ...([
       screenHeader(cup ? `Add a level to ${cup.name}` : 'Teach a cup', cup ? '#/cups' : '#/'),
+      h('div', { class: 'mic-check' }, enable, info),
       h(
         'ol',
         { class: 'steps' },
@@ -56,7 +74,7 @@ export async function teachScreen(root: HTMLElement, params: URLSearchParams): P
         ? null
         : h('div', { class: 'field' }, h('label', { for: 'cup-name' }, 'Cup name'), nameInput, chips(nameInput, CUP_SUGGESTIONS, 'Cup name suggestions')),
       h('div', { class: 'field' }, h('label', { for: 'level-name' }, 'Level name'), levelInput, chips(levelInput, LEVEL_SUGGESTIONS, 'Level name suggestions')),
-      button('Start teaching', listen, { class: 'btn btn-primary btn-big' }),
+      start,
     ].filter((x): x is HTMLElement => x !== null)),
     );
   };

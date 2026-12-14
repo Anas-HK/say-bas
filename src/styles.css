@@ -595,6 +595,9 @@ input[type='range'] {
   font-size: 1rem;
   cursor: pointer;
 }
+.mic-check { margin: 1rem 0; }
+.mic-check p { font-size: 1rem; overflow-wrap: anywhere; }
+.mic-check .btn { width: 100%; }
 .steps {
   padding-left: 1.4rem;
 }

@@ -149,7 +149,7 @@ export class PourSession {
   async start(): Promise<void> {
     const { cfg } = this;
     // Not sent to the screen reader from the microphone screens: it would still be talking when listening starts.
-    this.setStatus('starting', 'Starting', cfg.mode === 'demo' ? 'Loading the recording.' : 'Starting the microphone.', { announce: cfg.mode === 'demo' });
+    this.setStatus('starting', 'Starting', cfg.mode === 'demo' ? 'Loading the recording.' : 'Allow microphone access if asked. Wait for the cue before pouring.', { announce: cfg.mode === 'demo' });
     try {
       if (cfg.mode === 'demo' && cfg.recording) {
         const rec = await openRecording(cfg.recording.samples, cfg.recording.sampleRate);
