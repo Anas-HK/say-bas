@@ -825,8 +825,13 @@ h1, .brand, .status-title { letter-spacing: -.04em; }
 h2 { letter-spacing: -.02em; }
 main:has(.demo) { max-width: 72rem; padding-inline: clamp(1rem, 4vw, 3rem); }
 .between, .wordmark { display: flex; justify-content: space-between; align-items: center; gap: .6rem; }
-.mast { padding: .5rem 0 1.2rem; border-bottom: 1px solid var(--line); }
-.mast a { color: var(--muted); font-size: 1rem; text-underline-offset: .25em; }
+.mast, .demo-links { display: flex; align-items: center; flex-wrap: wrap; gap: 0 clamp(1rem, 3vw, 2rem); }
+.mast { padding: .5rem 0 1rem; border-bottom: 1px solid var(--line); justify-content: space-between; }
+.demo-links { margin-left: auto; }
+.mast a { display: inline-flex; align-items: center; min-height: 44px; color: var(--muted); font-size: 1rem; text-decoration: none; }
+.mast a:hover { color: var(--ink); }
+.mast .test-glass { border-radius: 2rem; padding: .5rem 1rem; color: var(--ok); background: #123430; border: 1px solid #317269; font-weight: 650; gap: .5rem; }
+.mast .test-glass:hover { background: var(--ok); color: var(--bg); }
 .mast .wordmark { font-size: 1.5rem; font-weight: 750; letter-spacing: -.05em; color: var(--ink); text-decoration: none; }
 .showcase {
   display: grid;
@@ -889,7 +894,9 @@ input, select, fieldset, .live-visuals > *, .btn { min-width: 0; }
 .gauge-svg { max-height: 14rem; }
 .gauge-fill { fill: var(--ok); }
 @media (max-width: 760px) {
-  .mast { padding: 0 0 .6rem; }
+  .mast { padding: 0; column-gap: .4rem; }
+  .demo-links { order: 1; width: 100%; justify-content: space-between; column-gap: .5rem; }
+  .mast a { font-size: .94rem; }
   .mast .wordmark { font-size: 1.25rem; }
   .showcase { display: flex; flex-direction: column; gap: .8rem; padding: 1rem 0 0; }
   .showcase > * { width: 100%; }

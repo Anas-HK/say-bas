@@ -86,3 +86,19 @@ test('demo can be stopped and replayed offline with a new reaction time, without
   await expect(page.getByRole('slider')).toBeEnabled();
   expect(errors).toEqual([]);
 });
+
+test('a first-time visitor can leave the demo to test a glass', async ({ page }) => {
+  await page.goto('./#/demo');
+  const nav = page.getByRole('navigation', { name: 'Demo navigation' });
+  const link = nav.getByRole('link', { name: 'Test my glass' });
+  await expect(page.getByRole('button', { name: 'Play the pour' })).toBeVisible();
+  await expect(page.locator('main')).not.toContainText('Frontmusic');
+  for (const width of [1280, 360, 320]) {
+    await page.setViewportSize({ width, height: 640 });
+    await expect(link).toBeInViewport({ ratio: 1 });
+    await expect(nav.getByRole('link', { name: 'Settings' })).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  }
+  await link.click();
+  await expect(page.getByRole('button', { name: 'Start teaching' })).toBeVisible();
+});

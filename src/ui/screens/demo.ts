@@ -25,7 +25,14 @@ export interface DemoMeta {
 
 export function demoScreen(root: HTMLElement): Cleanup {
   const stage = h('section', { class: 'demo' });
-  root.append(stage);
+  const nav = h('nav', { class: 'mast', 'aria-label': 'Demo navigation' },
+    h('a', { class: 'wordmark', href: '#/', 'aria-label': 'Say Bas home' }, h('span', { class: 'brand-mark' }), 'Say Bas'),
+    h('div', { class: 'demo-links' },
+      h('a', { href: '#/cups' }, 'My cups'),
+      h('a', { href: '#/how' }, 'How it works'),
+      h('a', { href: '#/settings' }, 'Settings')),
+    h('a', { class: 'test-glass', href: '#/teach' }, 'Test my glass', h('span', { 'aria-hidden': 'true' }, '↗')));
+  root.append(nav, stage);
   let session: PourSession | null = null;
   let left = false;
   let animation = 0;
@@ -74,7 +81,6 @@ export function demoScreen(root: HTMLElement): Cleanup {
       } else play();
     }, { class: 'btn btn-primary btn-big', id: 'demo-play' });
     const target = meta.targetHz.toLocaleString('en') + ' Hz';
-    const pourBy = meta.source ? h('a', { href: meta.source, target: '_blank', rel: 'noopener' }, 'Frontmusic on Freesound') : 'Frontmusic on Freesound';
     const caption = h('p', { class: 'demo-copy' }, 'Listen for “Bas, stop” as the pitch rises. Bas means “enough” in Urdu.');
     const heading = h('h1', { tabindex: '-1' }, title);
     const lab = h('div', { class: 'instrument' },
@@ -85,9 +91,6 @@ export function demoScreen(root: HTMLElement): Cleanup {
       h('div', { class: 'caption' }, 'Illustrated pour · Live pitch trace'),
     );
     stage.replaceChildren(
-      h('header', { class: 'between mast' },
-        h('a', { class: 'wordmark', href: '#/' }, h('span', { class: 'brand-mark' }), 'Say Bas'),
-        h('a', { href: '#/how' }, 'How it works')),
       h('div', { class: 'showcase' },
         h('div', { class: 'story' },
           h('span', { class: 'eyebrow', 'data-testid': 'demo-label' }, (meta.synthetic ? 'Synthetic' : 'Real recording') + '  /  No mic needed'),
@@ -96,7 +99,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
         h('div', { class: 'controls' },
           h('label', { class: 'between', for: 'lead' }, 'Reaction time', seconds), setting,
           action)),
-      h('p', { class: 'caption demo-credit' }, 'Voice: Anas, who built Say Bas. Pour: a real recording by ', pourBy, ' (public domain), tested by us with Say Bas.'),
+      h('p', { class: 'caption demo-credit' }, 'Voice recorded by Anas, creator of Say Bas.'),
     );
     heading.focus({ preventScroll: true });
 
