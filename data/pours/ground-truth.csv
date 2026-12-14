@@ -1,0 +1,14 @@
+# One line per recording in this folder. Lines starting with # are ignored.
+# file: WAV name from the in-app Sound recorder (Test Lab > Sound recorder)
+# cup: a short id, the same for every recording of the same cup (e.g. blue-mug)
+# cup_diameter_cm: inside diameter at the rim, measured with a ruler
+# cup_height_cm: inside depth
+# temp: cold or hot
+# room: quiet or noisy
+# role: teach (poured to your preferred level, used to learn the cup) or test
+# final_gap_cm: gap from the liquid surface to the rim after the pour, measured with a ruler
+# tester: who poured (e.g. me-open, me-blindfold)
+# notes: anything unusual
+# Example (remove the leading # to use):
+# 20261214_ceramic-mug_cold_quiet_01.wav,blue-mug,8.0,9.5,cold,quiet,teach,1.6,me-open,
+file,cup,cup_diameter_cm,cup_height_cm,temp,room,role,final_gap_cm,tester,notes

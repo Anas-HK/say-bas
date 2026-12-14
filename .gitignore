@@ -1,0 +1,16 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+eval/
+tests/fixtures/generated/
+*.log
+.DS_Store
+.vite/
+.claude/
+CLAUDE.md
+docs/DEVPOST.md
+docs/VIDEO_SCRIPT.md
+docs/SUBMISSION_CHECKLIST.md
+private/

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#17110d"/>
+  <!-- sound arcs rising from the cup -->
+  <g fill="none" stroke="#fff7ea" stroke-linecap="round" stroke-width="22">
+    <path d="M196 170 Q256 140 316 170" opacity="0.55"/>
+    <path d="M166 126 Q256 82 346 126" opacity="0.8"/>
+    <path d="M136 82 Q256 24 376 82"/>
+  </g>
+  <!-- cup -->
+  <path d="M132 214 H380 L356 418 Q352 448 322 448 H190 Q160 448 156 418 Z" fill="#ffb627"/>
+  <path d="M376 250 Q448 250 444 318 Q440 382 362 384" fill="none" stroke="#ffb627" stroke-width="30" stroke-linecap="round"/>
+  <!-- stop line -->
+  <rect x="150" y="252" width="212" height="20" rx="10" fill="#17110d"/>
+</svg>

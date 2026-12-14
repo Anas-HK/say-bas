@@ -1,0 +1,72 @@
+import type { Sensitivity } from '../engine/engine';
+import { DEFAULT_REACTION, effectiveReaction, type ReactionState } from './reaction';
+
+export interface Settings {
+  onboarded: boolean;
+  beeps: boolean;
+  vibration: boolean;
+  /** Spoken guidance such as "Pour now". Turn off if TalkBack already reads the screen aloud. */
+  voice: boolean;
+  /** What plays at the stop moment. */
+  stopSound: 'voice' | 'chime';
+  reactionMode: 'auto' | 'manual';
+  manualReactionSec: number;
+  reaction: ReactionState;
+  sensitivity: Sensitivity;
+  /** Shows ruler and tester fields after each pour, and lets you save recordings. */
+  testMode: boolean;
+  showSoundPicture: boolean;
+  cupId: string;
+  levelId: string;
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  onboarded: false,
+  beeps: true,
+  vibration: true,
+  voice: true,
+  stopSound: 'voice',
+  reactionMode: 'auto',
+  manualReactionSec: 0.6,
+  reaction: DEFAULT_REACTION,
+  sensitivity: 'normal',
+  testMode: false,
+  showSoundPicture: true,
+  cupId: 'default',
+  levelId: 'default',
+};
+
+const KEY = 'say-bas-settings-v1';
+
+function storage(): Storage | null {
+  try {
+    return typeof localStorage !== 'undefined' ? localStorage : null;
+  } catch {
+    return null;
+  }
+}
+
+export function loadSettings(): Settings {
+  const raw = storage()?.getItem(KEY);
+  if (!raw) return { ...DEFAULT_SETTINGS };
+  try {
+    const parsed = JSON.parse(raw) as Partial<Settings>;
+    return { ...DEFAULT_SETTINGS, ...parsed, reaction: { ...DEFAULT_REACTION, ...parsed.reaction } };
+  } catch {
+    return { ...DEFAULT_SETTINGS };
+  }
+}
+
+export function saveSettings(s: Settings): void {
+  storage()?.setItem(KEY, JSON.stringify(s));
+}
+
+export function updateSettings(patch: Partial<Settings>): Settings {
+  const next = { ...loadSettings(), ...patch };
+  saveSettings(next);
+  return next;
+}
+
+export function reactionFor(s: Settings): number {
+  return s.reactionMode === 'manual' ? s.manualReactionSec : effectiveReaction(s.reaction);
+}
