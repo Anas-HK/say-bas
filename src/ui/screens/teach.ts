@@ -50,7 +50,7 @@ export async function teachScreen(root: HTMLElement, params: URLSearchParams): P
         h('li', {}, 'Use cold water for teaching.'),
         h('li', {}, 'Pour slowly up to the level you like. Use a finger on the rim, or ask someone to watch. Cold water makes this safe.'),
         h('li', {}, 'Stop pouring at your level. A short pause is fine: wait 3 seconds and Say Bas saves the sound it heard just before you stopped.'),
-        h('li', {}, 'After that, pour hot drinks without touching the cup.'),
+        h('li', {}, 'Use cold water only. Check the level independently on every pour.'),
       ),
       cup
         ? null
@@ -71,16 +71,20 @@ export async function teachScreen(root: HTMLElement, params: URLSearchParams): P
       button('Cancel', () => {
         left = true;
         void session?.finish();
+        session = null;
+        live?.destroy();
+        live = null;
         intro();
         section.querySelector<HTMLElement>('h1')?.focus();
       }, { class: 'btn btn-finish' }),
     );
     left = false;
     section.querySelector<HTMLElement>('h1')?.focus();
-    session = new PourSession(
+    const current: PourSession = new PourSession(
       { mode: 'teach', settings, targetHz: null, emptyHz: null, reactionSec: 0, keepAudio: false },
-      { onStatus: (s) => live?.setStatus(s), onFrame: (f) => live?.frame(f), onDone: (o) => !left && void result(o) },
+      { onStatus: (s) => live?.setStatus(s), onFrame: (f) => live?.frame(f), onDone: (o) => !left && session === current && void result(o) },
     );
+    session = current;
     void session.start();
   }
 
@@ -88,8 +92,9 @@ export async function teachScreen(root: HTMLElement, params: URLSearchParams): P
     live?.destroy();
     live = null;
     const r = o.result;
-    if (!r || r.finalHz === null || r.trackCoverage < 0.25) {
-      if (o.error && !r) {
+    if (o.error || !r || r.finalHz === null || r.startHz === null ||
+        r.finalHz < r.startHz * 1.1 || r.trackCoverage < 0.45 || r.pourEndT - r.pourStartT < 1) {
+      if (o.error) {
         section.replaceChildren(
           screenHeader('Cannot listen', '#/teach'),
           h('p', { class: 'lead', role: 'alert' }, o.error),
@@ -110,7 +115,16 @@ export async function teachScreen(root: HTMLElement, params: URLSearchParams): P
     const target = r.finalHz;
     const base = cup ?? makeCup(nameInput.value);
     const saved = withLevel(base, levelInput.value, target, r.startHz);
-    await saveCup(saved);
+    try {
+      await saveCup(saved);
+    } catch {
+      section.replaceChildren(screenHeader('Cup not saved', '#/'), h('p', { role: 'alert' },
+        'Device storage is unavailable. Free some space or allow site data and try again.'),
+        button('Try saving again', () => void result(o), { class: 'btn btn-primary' }));
+      section.querySelector('h1')?.focus();
+      return;
+    }
+    if (left) return;
     const level = saved.levels[saved.levels.length - 1];
     updateSettings({ cupId: saved.id, levelId: level.id });
     await savePour({
@@ -133,12 +147,12 @@ export async function teachScreen(root: HTMLElement, params: URLSearchParams): P
       measuredGapCm: null,
       notes: `taught; empty-cup tone ${r.startHz ? Math.round(r.startHz) : '?'} Hz`,
       micSettings: o.appliedSettings,
-    });
+    }).catch(() => undefined);
     // A rough, labelled estimate for a typical 8 cm wide cup; the stored target is the pitch itself.
     const approxCm = gapFromHz(target, 0.04) * 100;
     section.replaceChildren(
       screenHeader('Cup saved', '#/'),
-      h('p', { class: 'lead', role: 'status' }, `Saved "${level.name}" for ${saved.name}. Say Bas will now say stop at this level.`),
+      h('p', { class: 'lead', role: 'status' }, `Saved "${level.name}" for ${saved.name}. This pitch is now your target. Test it with cold water.`),
       h('p', { class: 'muted' }, `Level tone ${Math.round(target).toLocaleString('en')} Hz${approxCm > 0 && approxCm < 8 ? ` (roughly ${approxCm.toFixed(1)} cm below the rim for an 8 cm wide cup)` : ''}. Heard the cup for ${Math.round(r.trackCoverage * 100)}% of the pour.`),
       h(
         'div',

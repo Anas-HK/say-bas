@@ -3,7 +3,7 @@ import { collectErrors, presetSettings } from './helpers';
 
 test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required'] } });
 
-test('judge demo plays a recording through the real engine and says stop before the level is reached', async ({ page }) => {
+test('judge demo triggers during playback and discloses whether the level was measured', async ({ page }) => {
   const errors = collectErrors(page);
   await presetSettings(page);
   await page.goto('./#/demo');
@@ -28,5 +28,23 @@ test('judge demo plays a recording through the real engine and says stop before 
     expect(said).toBeLessThan(8.5);
     await expect(result).toContainText('not how close to the level it was');
   }
+  expect(errors).toEqual([]);
+});
+
+test('demo can be stopped and replayed offline with a new reaction time, without mic access', async ({ page, context }) => {
+  const errors = collectErrors(page);
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('./#/demo');
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
+  await page.reload();
+  await context.setOffline(true);
+  await page.getByRole('button', { name: 'Play the pour' }).click();
+  await page.getByRole('button', { name: 'Stop demo' }).click();
+  await expect(page.getByTestId('status')).toHaveText('Stopped');
+  await page.getByRole('slider').fill('1.0');
+  await page.getByRole('button', { name: 'Play again' }).click();
+  await expect(page.getByTestId('demo-result')).toContainText('Waiting for the pitch threshold', { timeout: 20_000 });
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('earlier');
+  await expect(page.getByRole('slider')).toBeEnabled();
   expect(errors).toEqual([]);
 });

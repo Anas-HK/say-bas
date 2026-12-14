@@ -1,14 +1,6 @@
 # Test log
 
-What was tested, who tested it, what broke, and what changed. Entries marked **[TO FILL]** are waiting for real tests. Only write what actually happened.
-
-Testers so far:
-
-- **The developer**, sighted, testing blindfolded. This is disclosed wherever results are shown.
-- **An older relative**, trying Say Bas for the first time. For privacy there is no photo or video of them. **[TO FILL: their eyesight, described accurately]**
-- **No blind or low-vision user has tested Say Bas yet.**
-
----
+The evidence below comes from automated tests, synthetic audio and third-party recordings. **No blind or low-vision user has tested Say Bas yet.** Physical phone and participant results are pending.
 
 ## Part 1: Development on synthetic pours (before any real recording)
 
@@ -18,13 +10,13 @@ Each of these was found by a test or a review and changed the code. The numbers 
 
 **What broke.** The first tracker took peaks from single 43 ms frames. In pouring noise, a single frame has random bumps as tall as the cup's resonance, so the tracker jumped between noise peaks, lost the cup for most of the pour and said stop seconds too early (measured during development, not reproducible).
 
-**What changed.** The spectrum is now averaged over about 30 ms before peaks are picked. The tracker follows a smoothed log-pitch with its rising rate (an alpha-beta filter), with a narrow window around the predicted pitch. On the 8 synthetic evaluation pours it now follows the cup for a median 90% of the pour (*reproducible*, `npm run eval`).
+**What changed.** The spectrum is now averaged over about 30 ms before peaks are picked. The tracker follows a smoothed log-pitch with its rising rate (an alpha-beta filter), with a narrow window around the predicted pitch. On the 8 synthetic evaluation pours it now follows the cup for a median 97% of the pour (*reproducible*, `npm run eval`).
 
 ### 2. v1 said stop at the right pitch, but too late for a person
 
-**What broke.** v1 said stop the moment the pitch reached the stop pitch. A person then needs about half a second to stop pouring. On the 8 synthetic pours, v1 alerted a median of 635 ms late against the ideal moment, which leaves the cup about 8 mm fuller than intended (*reproducible*).
+**What broke.** v1 said stop the moment the pitch reached the stop pitch. A person then needs about half a second to stop pouring. On the 8 synthetic pours, v1 alerted a median of 631 ms late against the ideal moment, which leaves the cup about 8 mm fuller than intended (*reproducible*).
 
-**What changed (v2).** Each pitch is converted to the length of the air column. For a straight-sided cup that length shrinks in a straight line, so a line fitted to the last second predicts when it reaches the stop level. Say Bas now speaks one reaction time early. On the same 8 pours: median 39 ms late (0.5 mm too full), median absolute error 50 ms, 7 of 8 within 150 ms, worst 2.3 mm from the level (*reproducible*). The reaction time is measured after each real pour and learned (Settings > When to say stop).
+**What changed (v2).** Each pitch is converted to the length of the air column. For a straight-sided cup that length shrinks in a straight line, so a line fitted to the last second predicts when it reaches the stop level. Say Bas now speaks one reaction time early. On the same 8 pours: median 43 ms late (0.6 mm too full), median absolute error 45 ms, 7 of 8 within 150 ms, worst 2.0 mm from the level (*reproducible*). When the acoustic end is clear, the app can learn from the time between the alert and that end (Settings > When to say stop).
 
 ### 3. Hearing itself
 
@@ -56,15 +48,15 @@ A full review of the code (with an AI assistant) on 15 December asked: what happ
 
 | Situation | Before the audit | After |
 |---|---|---|
-| The person pauses mid-pour, then carries on | Stop missed in 24 of 24 pours: the first pause ended the session, so the rest of the pour was not watched | Stop said in 24 of 24, worst 1.0 mm too full |
-| The cup tone fades shortly before the stop (a wide cup near the rim) | Stop missed in 1 of 48; 17 of 48 more than 4 mm too full (worst 14.3 mm) | Stop said in 48 of 48; 1 more than 4 mm too full (worst 4.9 mm) |
+| The person pauses mid-pour, then carries on | Stop missed in 24 of 24 pours: the first pause ended the session, so the rest of the pour was not watched | Stop said in 24 of 24, worst 0.8 mm too full |
+| The cup tone fades shortly before the stop (a wide cup near the rim) | Stop missed in 1 of 48; 17 of 48 more than 4 mm too full (worst 14.3 mm) | Stop said in 48 of 48; 2 more than 4 mm too full (worst 5.1 mm) |
 | The person stops 0.5 to 0.9 s after "Stop!" | "STOP POURING" wrongly repeated in 24 of 24, with a long vibration | Repeated in 0 of 24 |
 
 **What changed.**
 
 - A pause before the alert no longer ends the pour. Say Bas waits 3 s for the pour to carry on, and re-fits the fill line from scratch after it (the level did not move during the pause). Teaching uses the same rule, so a pause to check the level with a finger is fine.
 - The fill line measured while the cup tone was firmly tracked is remembered. If the tone fades or the tracker drifts onto splash noise, that line is carried forward for up to 1.5 s, and the earlier of the two estimates wins: stopping a little short is safe, overflowing a hot drink is not.
-- No stop is ever said during a pause or after the pouring sound ends.
+- The engine suppresses new alerts during detected pauses, quiet frames and voice masks.
 - "STOP POURING" is repeated only if the pouring sound has carried on, unbroken, for 0.6 s, at least 1.2 s after the alert. The old rule fired whenever the detector had not yet confirmed the end of the pour, which takes 0.5 s of quiet. The stop vibration is now one short pulse and is masked, so its rattle cannot look like pouring.
 
 **Found by reading the code (not yet tried on a phone):**
@@ -77,57 +69,20 @@ The review also fixed smaller interface faults: the skip link opened Home (and e
 
 ---
 
-## Part 2: Real phone tests
+## Part 2. Recorded sound and false alerts
 
-Phone: **[TO FILL: model, Android version, Chrome version]**
+### One recording, three sample rates
 
-Microphone settings Chrome actually applied (Test Lab > Sound recorder shows them): **[TO FILL: copy the line, e.g. `echoCancellation=false noiseSuppression=false autoGainControl=false ...`]**
+Changing the input rate moved some alerts by seconds. A single sharp peak could outweigh the broader resonance of the glass. Analysis now uses a 48 kHz clock, averages adjacent frequency bins, and considers peak strength as well as prominence. It discards old fit data when the tracker acquires a new tone. The [15-recording comparison](RECORDINGS.md) includes failures.
 
-### First real test (feasibility)
+### What if there is no cup?
 
-Date: **[TO FILL]**
+Five of eight seeded synthetic noise bursts triggered a stop during development. A sparse sequence of unrelated peaks could still look like a rise. The engine now requires a sustained rise and either enough coverage across the pour or a dense recent fit. All eight noise cases and two stationary tones passed in `tests/unit/robustness.test.ts`. This small suite cannot establish the false alarm rate in a kitchen.
 
-- Did a rising line appear on the sound picture? **[TO FILL: yes or no, for which cups]**
-- Cups that rang clearly: **[TO FILL]**
-- Cups that rang weakly or not at all: **[TO FILL]**
-- What broke on the first try: **[TO FILL]**
-- What was changed because of it: **[TO FILL]**
+### Demo comparison
 
-### Recorded dataset
+Two engine instances analyse the same audio as it plays. Only the predictive one produces feedback. A captured Chromium run on the included real recording gave a 235 ms difference at 0.6 s and 491 ms at 1.0 s. These are software event times, with no correction for speaker latency. The glass was never measured.
 
-Recordings: **[TO FILL: number]** across **[TO FILL: cups]**. Results: `docs/EVALUATION.md`, regenerated with `npm run eval`.
+## Part 3. Physical validation still needed
 
-Headline numbers to copy from EVALUATION.md, once real recordings exist:
-
-- v1 median level error (mm): **[TO FILL]**
-- v2 median level error (mm): **[TO FILL]**
-- Pours within ±150 ms: **[TO FILL]**
-- Physics check, median absolute gap error (cm): **[TO FILL]**
-
-### Blindfolded self-tests (developer, sighted)
-
-Set Settings > Test Lab mode on. After each pour, choose "Me, blindfolded", measure the gap with a ruler, and rate it. Export the log from Test Lab.
-
-| # | Cup | Water | Rating | Gap after pour (cm) | Reaction measured (s) | Notes |
-|---|---|---|---|---|---|---|
-| 1 | [TO FILL] | | | | | |
-| 2 | | | | | | |
-| 3 | | | | | | |
-
-What changed after these: **[TO FILL, e.g. "the default reaction time was too short for me; after 3 pours the learned value settled at 0.8 s"]**
-
-### Older relative, first-time use (no footage, for privacy)
-
-Date: **[TO FILL]**
-
-- How it was set up: **[TO FILL: who placed the phone, what they were told beforehand]**
-- Eyes open, closed, or blindfolded: **[TO FILL]**
-- Vision: **[TO FILL: e.g. "no vision loss" or the actual condition]**
-- Pours: **[TO FILL: number]**; ratings: **[TO FILL]**; gap after pour: **[TO FILL]**
-- What they said, in their words (with permission): **[TO FILL]**
-- What confused them: **[TO FILL]**
-- What changed because of it: **[TO FILL]**
-
-### Accessibility check with TalkBack
-
-Follow `docs/TALKBACK_CHECKLIST.md` and record the result here: **[TO FILL]**
+Use the [cold-water protocol](RECORDING_GUIDE.md) and [TalkBack checklist](TALKBACK_CHECKLIST.md). Record the phone model, actual microphone constraints, cup dimensions, independent ruler readings, missed alerts, false alerts and every overflow. Keep simulated audio separate. Obtain consent before documenting a participant’s experience. A sighted self-test cannot stand in for a study with blind users.

@@ -13,7 +13,7 @@ export async function cupsScreen(root: HTMLElement): Promise<void> {
     for (const cup of cups) list.append(cupItem(cup, s.cupId, s.levelId));
     section.replaceChildren(
       screenHeader('Choose a cup'),
-      h('p', { class: 'muted' }, 'Pick the cup and level for your next pour. Taught cups stop more exactly than "Any cup".'),
+      h('p', { class: 'muted' }, 'Pick the cup and level for your next pour. A taught level uses your own cup’s pitch.'),
       list,
       h('div', { class: 'actions' }, h('a', { href: '#/', class: 'btn btn-primary btn-big' }, 'Done'), h('a', { href: '#/teach', class: 'btn btn-secondary' }, 'Teach a new cup')),
     );

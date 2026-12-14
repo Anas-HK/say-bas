@@ -49,7 +49,7 @@ export class Spectrogram {
     this.height = hgt;
     this.canvas.width = w;
     this.canvas.height = hgt;
-    this.ctx.fillStyle = '#120c09';
+    this.ctx.fillStyle = '#07171b';
     this.ctx.fillRect(0, 0, w, hgt);
   }
 
@@ -80,10 +80,10 @@ export class Spectrogram {
       // 0 at the median, 1 at 18 dB above it; a quiet room stays dark.
       let v = Math.max(0, Math.min(1, (f.db[k] - med) / 18));
       if (quiet) v *= 0.35;
-      // Warm palette: dark brown -> amber -> cream.
-      col[y * 4] = 18 + 237 * Math.min(1, v * 1.3);
-      col[y * 4 + 1] = 12 + 200 * v * v;
-      col[y * 4 + 2] = 9 + 150 * v * v * v;
+      // Keep the orange spectrum distinct from the mint pitch trace.
+      col[y * 4] = 7 + 248 * Math.min(1, v * 1.3);
+      col[y * 4 + 1] = 23 + 189 * v * v;
+      col[y * 4 + 2] = 27 + 132 * v * v * v;
       col[y * 4 + 3] = 255;
     }
     this.pending.push({ col, track: f.trackHz, cols });
@@ -99,8 +99,8 @@ export class Spectrogram {
     const { ctx, width: w, height: h } = this;
     if (this.pending.length === 0) return;
     const shift = Math.min(w, this.pending.reduce((a, p) => a + p.cols, 0));
-    ctx.drawImage(this.canvas, shift, 0, w - shift, h, 0, 0, w - shift, h);
-    let x = w - shift;
+    if (shift < w) ctx.drawImage(this.canvas, shift, 0, w - shift, h, 0, 0, w - shift, h);
+    let x = w - this.pending.reduce((a, p) => a + p.cols, 0);
     for (const p of this.pending) {
       const step = p.cols;
       const img = new ImageData(p.col, 1, h);

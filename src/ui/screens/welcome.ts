@@ -1,3 +1,4 @@
+import { Glass } from '../glass';
 import { openMic } from '../../audio/capture';
 import { updateSettings } from '../../app/settings';
 import { announce, button, h } from '../dom';
@@ -5,11 +6,11 @@ import { announce, button, h } from '../dom';
 const STEPS = [
   {
     title: 'Say Bas listens to your cup',
-    body: 'As a cup fills, the sound of pouring rises in pitch. Say Bas follows that sound and says "Bas!" before the cup is full. "Bas" means "enough" in Urdu. You can switch it to "Stop!" in Settings.',
+    body: 'Hear when to stop pouring. Your phone listens for a rising pitch and says “Bas!” — Urdu for “enough”. Try the recording without a microphone.',
   },
   {
     title: 'Phone next to the cup',
-    body: 'Put the phone flat on the counter, a hand\'s width from the cup, with its bottom edge (the microphone) pointing at the cup. Press Start, wait for the beep, then pour.',
+    body: 'Use cold water and keep checking the level. The alert can come late or never sound. Put the phone flat on the counter, a hand\'s width from the cup, with its bottom edge (the microphone) pointing at the cup. Press Start, wait for the beep, then pour.',
   },
   {
     title: 'It needs the microphone',
@@ -43,6 +44,10 @@ export function welcomeScreen(root: HTMLElement): void {
           render();
           title.focus();
         }, { class: 'btn btn-primary btn-big' }),
+        button('Try the demo first', () => {
+          updateSettings({ onboarded: true });
+          location.hash = '#/demo';
+        }, { class: 'btn btn-secondary' }),
         button('Skip', finish, { class: 'btn btn-ghost' }),
       );
     } else {
@@ -66,5 +71,7 @@ export function welcomeScreen(root: HTMLElement): void {
     }
   };
   render();
-  root.append(h('section', { class: 'welcome' }, h('div', { class: 'brand-mark big', 'aria-hidden': 'true' }), count, title, body, error, actions));
+  const glass = new Glass();
+  glass.paint();
+  root.append(h('section', { class: 'welcome' }, glass.el, count, title, body, error, actions));
 }

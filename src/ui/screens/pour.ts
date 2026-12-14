@@ -49,7 +49,7 @@ export async function pourScreen(root: HTMLElement): Promise<Cleanup> {
   };
 
   const showResult = async (o: SessionOutcome) => {
-    if (o.error && !o.result) {
+    if (o.error) {
       live?.destroy();
       live = null;
       section.replaceChildren(
@@ -75,7 +75,7 @@ export async function pourScreen(root: HTMLElement): Promise<Cleanup> {
       stopT: r?.stopT ?? null,
       stopBy: r?.stopBy ?? null,
       pourDurationSec: r ? r.pourEndT - r.pourStartT : 0,
-      observedReactionSec: r?.observedReactionSec ?? null,
+      observedReactionSec: r?.endMasked ? null : r?.observedReactionSec ?? null,
       finalHz: r?.finalHz ?? null,
       trackCoverage: r?.trackCoverage ?? 0,
       rating: null,
@@ -104,9 +104,9 @@ export async function pourScreen(root: HTMLElement): Promise<Cleanup> {
     if (!r) summary = 'No pour was heard.';
     else if (r.stopT === null && (r.lockT === null || r.trackCoverage < 0.3))
       summary = 'I could not hear the cup clearly, so I could not say stop. Next time, put the phone closer, with its bottom edge pointing at the cup.';
-    else if (r.stopT === null) summary = 'You stopped before the stop level, so I did not need to say stop.';
+    else if (r.stopT === null) summary = 'I did not detect the target pitch. Check the water level before trying again.';
     else {
-      const react = r.observedReactionSec !== null ? ` You stopped ${r.observedReactionSec.toFixed(2)} seconds after I said stop.` : '';
+      const react = r.observedReactionSec !== null && !r.endMasked ? ` You stopped ${r.observedReactionSec.toFixed(2)} seconds after I said stop.` : '';
       summary = `I said stop ${(r.stopT - r.pourStartT).toFixed(1)} seconds into the pour.${react}`;
     }
     const saved = h('p', { class: 'saved', role: 'status' }, '');
@@ -115,13 +115,14 @@ export async function pourScreen(root: HTMLElement): Promise<Cleanup> {
     const before = loadSettings().reaction;
     const rate = async (rating: Rating) => {
       log.rating = rating;
+      if (r?.stopT != null && loadSettings().reactionMode === 'auto') updateSettings({ reaction: updateReaction(before, null, rating) });
       try {
         await savePour(log);
       } catch {
-        /* ignore */
+        saved.textContent = 'Could not save the rating to the log. Check device storage.';
+        return;
       }
-      if (loadSettings().reactionMode === 'auto') updateSettings({ reaction: updateReaction(before, null, rating) });
-      const msg = rating === 'over' ? 'Saved. Next time I will warn a little earlier.' : rating === 'short' ? 'Saved. Next time I will wait a little longer.' : 'Saved. Great.';
+      const msg = r?.stopT == null ? 'Rating saved. No stop was detected.' : loadSettings().reactionMode !== 'auto' ? 'Rating saved. Manual timing is unchanged.' : rating === 'over' ? 'Saved. Next time I will warn a little earlier.' : rating === 'short' ? 'Saved. Next time I will wait a little longer.' : 'Saved. Great.';
       saved.textContent = msg;
       announce(msg);
     };
@@ -164,13 +165,19 @@ export async function pourScreen(root: HTMLElement): Promise<Cleanup> {
     const gap = h('input', { id: 'gap', type: 'number', inputmode: 'decimal', step: '0.1', min: '0', max: '15', placeholder: 'e.g. 1.5' }) as HTMLInputElement;
     const notes = h('input', { id: 'notes', type: 'text', placeholder: 'cup, hot or cold, room…', maxlength: '200' }) as HTMLInputElement;
     const status = h('p', { class: 'saved', role: 'status' }, '');
+    const originalNotes = log.notes;
     const save = async () => {
+      if (!gap.reportValidity()) return;
       log.tester = tester.value as Tester;
       const g = parseFloat(gap.value);
       log.measuredGapCm = Number.isFinite(g) ? g : null;
-      log.notes = [log.notes, notes.value.trim()].filter(Boolean).join('; ');
-      await savePour(log);
-      status.textContent = 'Details saved to the pour log.';
+      log.notes = [originalNotes, notes.value.trim()].filter(Boolean).join('; ');
+      try {
+        await savePour(log);
+        status.textContent = 'Details saved to the pour log.';
+      } catch {
+        status.textContent = 'Could not save the details. Check available device storage.';
+      }
     };
     box.append(
       h('label', { for: 'tester' }, 'Who poured'),
@@ -199,7 +206,7 @@ export async function pourScreen(root: HTMLElement): Promise<Cleanup> {
     section.append(
       screenHeader('Ready to pour', '#/'),
       h('p', { class: 'lead' }, `${cup.name} · ${level.name}`),
-      h('p', { class: 'muted' }, 'Turn the media volume up: the stop alert plays at media volume.'),
+      h('p', { class: 'muted' }, 'Use cold water only and check the level. The alert can miss. Turn up the media volume.'),
       button('Start listening', begin, { class: 'btn btn-primary btn-big' }),
     );
   } else {

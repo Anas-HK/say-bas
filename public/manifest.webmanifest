@@ -1,13 +1,13 @@
 {
   "name": "Say Bas",
   "short_name": "Say Bas",
-  "description": "Pour without looking. Your phone says stop before the cup is full.",
+  "description": "An offline prototype that listens for the rising pitch of a cold-water pour.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#17110d",
-  "theme_color": "#17110d",
+  "background_color": "#081417",
+  "theme_color": "#081417",
   "categories": ["accessibility", "utilities", "food"],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

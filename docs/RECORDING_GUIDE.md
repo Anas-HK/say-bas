@@ -6,7 +6,7 @@ These recordings turn the synthetic numbers into real ones. Each takes about a m
 
 - Your Android phone with Say Bas open in Chrome (the deployed HTTPS link; the microphone does not work on plain `http://`).
 - 4 or 5 cups: ceramic mug, glass, steel glass, paper cup, chai cup.
-- A jug or bottle of water, a kettle for hot water, a ruler, a towel.
+- A jug or bottle of water, a ruler, a towel.
 
 ## Setup, every time
 
@@ -17,8 +17,8 @@ These recordings turn the synthetic numbers into real ones. Each takes about a m
 ## Recording one pour
 
 1. Open **Test Lab > Sound recorder**.
-2. Choose the cup, cold or hot, quiet or noisy, and the take number. The file name is built from these.
-3. Press **Start recording**. Stay quiet until you hear the beep (about 2 seconds).
+2. Choose the cup, cold water, quiet or noisy, and the take number. The file name is built from these.
+3. Press **Start recording**. Stay quiet until “Record now” appears (about 2 seconds).
 4. Pour a steady stream **with your eyes open**, and stop about 1 to 2 cm below the rim.
 5. Press **Stop and save WAV**. The phone downloads a file such as `20261214_ceramic-mug_cold_quiet_01.wav`.
 6. Measure the gap from the water surface to the rim with the ruler, in cm, and write it down at once.
@@ -28,7 +28,7 @@ Watch the green line on the sound picture. If it rises steadily while you pour, 
 
 ## Which recordings to make
 
-| Cup | Cold, quiet | Hot, quiet | Cold, noisy | Of these, role "teach" |
+| Cup | Cold, quiet | Cold, quiet after repositioning | Cold, noisy | Of these, role "teach" |
 |---|---|---|---|---|
 | Ceramic mug | 4 | 2 | 2 | 1 |
 | Glass | 4 | 2 | 2 | 1 |
@@ -38,7 +38,7 @@ Watch the green line on the sound picture. If it rises steadily while you pour, 
 
 For each cup, one cold, quiet recording poured to your **preferred** level is the "teach" recording. All the others are "test" recordings.
 
-Hot water: let it cool off the boil, pour slowly, keep hands clear and the cup on a towel.
+Use cold water only. Keep the phone dry. The recorder gives no stop alert.
 
 ## Getting the files onto the computer
 
@@ -61,7 +61,7 @@ file,cup,cup_diameter_cm,cup_height_cm,temp,room,role,final_gap_cm,tester,notes
 Pick your clearest cold, quiet test recording (steady green line, ending near the rim), then:
 
 ```bash
-# Mono 16-bit at the phone's own rate. The demo runs at the file's rate, so it hears exactly what the phone heard.
+# Convert to mono 16-bit PCM at the analysis rate.
 ffmpeg -i data/pours/YOUR_FILE.wav -ac 1 -ar 48000 -c:a pcm_s16le public/demo/pour.wav
 ```
 
@@ -82,4 +82,4 @@ Then edit `public/demo/demo.json`:
 
 For `reachedTargetSec`, run `npm run eval -- --plot`, open `eval/report.html`, and read the "crossing" time for that file at the default target. Or leave it `null` and the demo simply reports when Say Bas said stop. Use a `targetHz` that the recording actually passes; 1850 suits a pour that ends within about 2 cm of the rim of a typical mug.
 
-Commit and push. `npm run synth` will not overwrite a demo marked `"synthetic": false`.
+Only reuse recordings cleared for public release. `npm run synth` will not overwrite a demo marked `"synthetic": false`.

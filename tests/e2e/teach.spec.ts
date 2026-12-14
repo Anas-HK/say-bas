@@ -11,7 +11,7 @@ test('teach a cup with one pour, then it becomes the selected cup', async ({ pag
   await page.getByRole('button', { name: 'Steel glass' }).click();
   await expect(page.getByRole('textbox', { name: 'Cup name' })).toHaveValue('Steel glass');
   await page.getByRole('button', { name: 'Start teaching' }).click();
-  await expect(page.getByTestId('status')).toContainText('Keep pouring', { timeout: 15_000 });
+  await expect(page.getByTestId('status')).toContainText('Tracking the tone', { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'Cup saved' })).toBeVisible({ timeout: 20_000 });
   const lvl = await page.getByText(/Level tone/).textContent();
   // The synthetic pour ends with a 2 cm gap in an 8 cm wide cup: about 1,950 Hz.

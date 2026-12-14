@@ -28,8 +28,8 @@ function precacheServiceWorker(): Plugin {
       const assets = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map')).sort();
       const hash = createHash('sha256');
       for (const f of assets) hash.update(f).update(readFileSync(join(outDir, f)));
-      const version = hash.digest('hex').slice(0, 12);
       const template = readFileSync('tools/sw.template.js', 'utf8');
+      const version = hash.update(template).digest('hex').slice(0, 12);
       const sw = template
         .replace('__VERSION__', version)
         .replace('__ASSETS__', JSON.stringify(['./', ...assets], null, 2));

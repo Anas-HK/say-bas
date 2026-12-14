@@ -66,6 +66,8 @@ export interface SessionHandlers {
   onStatus(s: Status): void;
   onFrame?(f: EngineFrame): void;
   onEvent?(e: EngineEvent): void;
+  /** Same demo audio, analysed in parallel without prediction or feedback. */
+  onThreshold?(t: number): void;
   onDone(o: SessionOutcome): void;
 }
 
@@ -175,8 +177,8 @@ export class PourSession {
       const msg = err instanceof MicOpenError ? err.message : 'Something went wrong starting the sound.';
       if (this.finished) return;
       this.setStatus('error', 'Cannot listen', msg, { assertive: true, announce: true });
-      this.finished = true;
-      this.on.onDone({ result: null, samples: null, sampleRate: 0, appliedSettings: '', error: msg });
+      this.errorMsg = msg;
+      await this.finish();
       return;
     }
     if (cfg.mode !== 'demo') {
@@ -200,6 +202,8 @@ export class PourSession {
 
     this.engine = this.makeEngine(capture, feedback);
 
+    const threshold = cfg.mode === 'demo' && this.on.onThreshold
+      ? this.makeEngine(capture, feedback, true) : null;
     capture.onChunk((c) => {
       if (this.finished) return;
       if (this.ctxT0 === null) this.ctxT0 = c.time;
@@ -208,6 +212,7 @@ export class PourSession {
         this.kept += c.samples.length;
       }
       this.engine?.push(c.samples);
+      if (threshold && threshold.state !== 'stop') threshold.push(c.samples);
     });
 
     capture.ctx.addEventListener('statechange', () => {
@@ -226,7 +231,7 @@ export class PourSession {
     this.setStatus('calibrating', 'Listening to the room', quiet);
   }
 
-  private makeEngine(capture: Capture, feedback: Feedback): PourEngine {
+  private makeEngine(capture: Capture, feedback: Feedback, threshold = false): PourEngine {
     const { cfg } = this;
     const fromMic = cfg.mode !== 'demo';
     const engine = new PourEngine({
@@ -235,7 +240,7 @@ export class PourSession {
       emptyHz: cfg.emptyHz,
       reactionSec: cfg.reactionSec,
       nearSec: 2,
-      predictive: cfg.predictive ?? true,
+      predictive: threshold ? false : cfg.predictive ?? true,
       sensitivity: cfg.settings.sensitivity,
       noPourSec: cfg.mode === 'probe' ? 1e9 : 25,
       // A pause before the alert is not the end of the pour (the recorder splits pours instead).
@@ -244,6 +249,10 @@ export class PourSession {
       isBeepActive: fromMic ? (t) => this.ctxT0 !== null && feedback.isBeepActive(this.ctxT0 + t) : undefined,
       isSuppressed: fromMic ? (t) => this.ctxT0 !== null && feedback.isSpeaking(this.ctxT0 + t) : undefined,
     });
+    if (threshold) {
+      engine.onEvent(e => { if (e.type === 'stop') this.on.onThreshold?.(e.t); });
+      return engine;
+    }
     // Engine time starts at the next chunk.
     this.ctxT0 = null;
     engine.onEvent((e) => this.handleEvent(e));
@@ -267,12 +276,16 @@ export class PourSession {
           this.setStatus('ready', 'Waiting for the pour', 'The recording starts pouring in a moment.');
           break;
         }
+        if (mode === 'probe') {
+          this.setStatus('ready', 'Record now', 'Pour cold water. No stop alert in recording mode.');
+          break;
+        }
         fb?.readyCue();
-        const what = mode === 'teach' ? 'Pour slowly to your level, then stop.' : 'Pour now. I will say stop.';
+        const what = mode === 'teach' ? 'Pour slowly to your level, then stop.' : 'Cold water only. Keep checking the level.';
         if (e.noisy) {
           this.setStatus('noisy', 'Pour now', `It is noisy here, so I may struggle. ${what}`, { speak: 'Pour now. It is a bit noisy here.' });
         } else {
-          this.setStatus('ready', 'Pour now', what, { speak: mode === 'probe' ? undefined : 'Pour now' });
+          this.setStatus('ready', 'Pour now', what, { speak: 'Pour now' });
         }
         break;
       }
@@ -280,7 +293,8 @@ export class PourSession {
         this.setStatus('pouring', 'Pouring', 'Listening for the cup.');
         break;
       case 'lock':
-        this.setStatus('tracking', 'Keep pouring', mode === 'teach' ? 'I can hear the cup. Stop when it reaches your level.' : 'I can hear the cup filling.');
+        if (this.status === 'near') break;
+        this.setStatus('tracking', 'Tracking the tone', mode === 'pour' ? 'Keep checking the water level.' : 'Stop at your own level.');
         break;
       case 'pause':
         if (mode === 'teach') this.setStatus('waiting', 'Stopped?', 'I will save this level in a moment. Pour again to carry on.');
@@ -290,6 +304,10 @@ export class PourSession {
         this.setStatus('pouring', 'Pouring', 'Listening for the cup.');
         break;
       case 'lost':
+        if (mode === 'pour') {
+          this.setStatus('lost', 'Pause pouring', 'I lost the cup tone. Check the level before continuing.', { speak: 'Pause. Check the level.' });
+          break;
+        }
         this.setStatus('lost', 'I cannot hear the cup', 'Move the phone closer, with the bottom edge pointing at the cup.', { speak: 'Move the phone closer' });
         break;
       case 'near':
@@ -302,7 +320,7 @@ export class PourSession {
         break;
       case 'stillPouring':
         fb?.stopAlert(true);
-        this.setStatus('still', 'STOP POURING', 'The cup is at your level.', { assertive: true });
+        this.setStatus('still', 'STOP POURING', 'The pouring sound is still audible.', { assertive: true });
         break;
       case 'noPour':
         this.setStatus('noPour', 'No pouring heard yet', 'Start pouring, or press Finish.', { speak: 'I have not heard pouring yet' });
@@ -324,7 +342,11 @@ export class PourSession {
     if (this.finished) return;
     this.finished = true;
     document.removeEventListener('visibilitychange', this.onVisible);
+    // Pressing Finish says nothing about when the water stopped. Only an acoustic
+    // end may supply a reaction-time observation.
+    const manual = this.result === null && this.cfg.mode === 'pour';
     this.engine?.finish();
+    if (manual && this.result) this.result.observedReactionSec = null;
     this.feedback?.dispose();
     await this.awake.stop();
     const sampleRate = this.capture?.sampleRate ?? 0;

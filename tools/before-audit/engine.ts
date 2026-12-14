@@ -5,8 +5,8 @@
 import { DEFAULT_DETECTOR, PourDetector, type DetectorConfig } from './detector';
 import { SPEED_OF_SOUND_20C } from '../../src/engine/physics';
 import { FillPredictor, type FillFit } from '../../src/engine/predictor';
-import { Framer, SpectrumAnalyzer, fftSizeFor, type Peak } from '../../src/engine/spectrum';
-import { DEFAULT_TRACKER, ResonanceTracker, type TrackerConfig } from '../../src/engine/tracker';
+import { Framer, SpectrumAnalyzer, fftSizeFor, type Peak } from './spectrum';
+import { DEFAULT_TRACKER, ResonanceTracker, type TrackerConfig } from './tracker';
 
 export type Sensitivity = 'low' | 'normal' | 'high';
 

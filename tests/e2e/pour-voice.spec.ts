@@ -11,7 +11,7 @@ test('default settings (voice prompts on): the pour still reaches STOP, and the 
   await page.goto('./#/');
   await page.getByRole('link', { name: /^Start\./ }).click();
   const status = page.getByTestId('status');
-  await expect(status).toContainText('Keep pouring', { timeout: 15_000 });
+  await expect(status).toContainText('Tracking the tone', { timeout: 15_000 });
   await expect(status).toContainText('STOP', { timeout: 15_000 });
   await expect(page.getByRole('heading', { name: 'How did it go?' })).toBeVisible({ timeout: 15_000 });
   // The app spoke "Pour now" itself; nothing went to the screen reader while the microphone was on.

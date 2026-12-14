@@ -18,7 +18,7 @@ export function recorderScreen(root: HTMLElement): Cleanup {
 
   const field = (id: string, label: string, el: HTMLElement) => h('div', { class: 'field' }, h('label', { for: id }, label), el);
   const cupSel = h('select', { id: 'rec-cup' }, ...['ceramic-mug', 'glass', 'steel-glass', 'paper-cup', 'chai-cup', 'other'].map((v) => h('option', { value: v }, v))) as HTMLSelectElement;
-  const tempSel = h('select', { id: 'rec-temp' }, h('option', { value: 'cold' }, 'cold'), h('option', { value: 'hot' }, 'hot')) as HTMLSelectElement;
+  const tempSel = h('select', { id: 'rec-temp' }, h('option', { value: 'cold' }, 'cold')) as HTMLSelectElement;
   const roomSel = h('select', { id: 'rec-room' }, h('option', { value: 'quiet' }, 'quiet'), h('option', { value: 'noisy' }, 'noisy')) as HTMLSelectElement;
   const takeInput = h('input', { id: 'rec-take', type: 'number', min: '1', max: '99', value: '1', inputmode: 'numeric' }) as HTMLInputElement;
   const applied = h('p', { class: 'mono', 'data-testid': 'applied' }, '');
@@ -65,7 +65,7 @@ export function recorderScreen(root: HTMLElement): Cleanup {
 
   section.append(
     screenHeader('Sound recorder', '#/lab'),
-    h('p', { class: 'muted' }, 'Records the raw microphone (voice processing off) for the test dataset. Press Start, wait for the beep, pour, then press Stop. The cup tone shows as a green line.'),
+    h('p', { class: 'muted' }, 'Use cold water only. Records up to 90 seconds and requests raw microphone audio. No stop alert. Press Start, wait for “Record now”, pour, then press Stop. The cup tone shows as a green line.'),
     h('div', { class: 'grid2' }, field('rec-cup', 'Cup', cupSel), field('rec-temp', 'Water', tempSel), field('rec-room', 'Room', roomSel), field('rec-take', 'Take', takeInput)),
     startBtn,
     stopBtn,

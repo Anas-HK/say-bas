@@ -34,13 +34,13 @@ export interface TrackerConfig {
 export const DEFAULT_TRACKER: TrackerConfig = {
   bandMinHz: 300,
   bandMaxHz: 4000,
-  minProminence: 5,
-  lockHits: 5,
+  minProminence: 3.5,
+  lockHits: 9,
   maxMissSec: 0.45,
-  gate: 0.05,
+  gate: 0.085,
   gateGrowthPerSec: 0.15,
   alpha: 0.3,
-  beta: 0.04,
+  beta: 0.012,
   maxRelRisePerSec: 1.6,
   staleRiseRatio: 1.015,
   staleSec: 1.6,
@@ -64,6 +64,7 @@ interface Hypothesis {
   lastT: number;
   hits: number;
   promSum: number;
+  level: number;
 }
 
 /**
@@ -86,7 +87,7 @@ export class ResonanceTracker {
   private blacklist: number[] = [];
   private lockStartHz = 0;
 
-  constructor(private readonly cfg: TrackerConfig = DEFAULT_TRACKER) {}
+  constructor(private readonly cfg: TrackerConfig = DEFAULT_TRACKER, private readonly targetHz: number | null = null) {}
 
   /** Tonal peaks heard before pouring (fridge hum, a TV) are ignored later. */
   setBackgroundTones(hz: number[]): void {
@@ -124,11 +125,16 @@ export class ResonanceTracker {
     const usable = peaks.filter(
       (p) => p.hz >= cfg.bandMinHz && p.hz <= cfg.bandMaxHz && p.prominence >= cfg.minProminence && !this.isMasked(p.hz, beepActive),
     );
-    return this.locked ? this.follow(t, usable) : this.search(t, usable);
+    const strongest = Math.max(...usable.map(p => p.db));
+    const prominent = usable.filter(p => p.db >= strongest - 15);
+    return this.locked ? this.follow(t, prominent) : this.search(t, prominent);
   }
 
   private search(t: number, peaks: Peak[]): TrackPoint | null {
     for (const p of peaks) {
+      // Start with a plausible air column (at least 5 cm effective depth).
+      // A harmonic already beyond the requested level is not an approaching cup tone.
+      if (p.hz > Math.min(1700, this.targetHz ?? Infinity)) continue;
       let match: Hypothesis | null = null;
       let best = Infinity;
       for (const h of this.hypotheses) {
@@ -144,16 +150,17 @@ export class ResonanceTracker {
           match.lastT = t;
           match.hits++;
           match.promSum += p.prominence;
+          match.level += p.db;
         }
       } else {
-        this.hypotheses.push({ hz: p.hz, firstHz: p.hz, firstT: t, lastT: t, hits: 1, promSum: p.prominence });
+        this.hypotheses.push({ hz: p.hz, firstHz: p.hz, firstT: t, lastT: t, hits: 1, promSum: p.prominence, level: p.db });
       }
     }
     this.hypotheses = this.hypotheses.filter((h) => t - h.lastT <= 0.2);
 
     const ready = this.hypotheses.filter((h) => h.hits >= this.cfg.lockHits);
     if (ready.length === 0) return null;
-    ready.sort((a, b) => b.promSum / b.hits - a.promSum / a.hits);
+    ready.sort((a, b) => (b.promSum + b.level) / b.hits - (a.promSum + a.level) / a.hits);
     let chosen = ready[0];
     // A quarter-wave tube also rings at 3x and 5x. If a candidate sits at a third of the chosen one, it is the fundamental.
     const fundamental = this.hypotheses.find((h) => h.hits >= 3 && Math.abs(Math.log(chosen.hz / 3 / h.hz)) < 0.06);
@@ -186,7 +193,7 @@ export class ResonanceTracker {
     for (const p of peaks) {
       const r = Math.log(p.hz) - xp;
       if (Math.abs(r) > gate) continue;
-      const score = p.prominence - 60 * Math.abs(r);
+      const score = p.prominence + p.db - 95 * Math.abs(r);
       if (score > bestScore) {
         bestScore = score;
         best = p;

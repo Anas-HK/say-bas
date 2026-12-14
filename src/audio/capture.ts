@@ -146,6 +146,15 @@ export async function openRecording(samples: Float32Array, sampleRate: number): 
   } catch {
     ctx = new AudioContext({ latencyHint: 'interactive' });
   }
+  try {
+    return await wireRecording(ctx, samples, sampleRate);
+  } catch (err) {
+    await ctx.close().catch(() => undefined);
+    throw err;
+  }
+}
+
+async function wireRecording(ctx: AudioContext, samples: Float32Array, sampleRate: number): ReturnType<typeof openRecording> {
   if (ctx.state === 'suspended') await ctx.resume();
   const buffer = ctx.createBuffer(1, samples.length, sampleRate);
   buffer.copyToChannel(new Float32Array(samples), 0);
@@ -160,7 +169,7 @@ export async function openRecording(samples: Float32Array, sampleRate: number): 
     ctx,
     sampleRate: ctx.sampleRate,
     appliedSettings: 'recording',
-    onChunk: (fn) => listeners.push(fn),
+    onChunk: (fn: (c: Chunk) => void) => listeners.push(fn),
     onEnded: () => undefined,
     onPlaybackEnd: (fn) => playbackEnd.push(fn),
     start: () => src.start(),

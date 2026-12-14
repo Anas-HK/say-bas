@@ -81,6 +81,7 @@ export class SpectrumAnalyzer {
   private readonly prefix: Float64Array;
   private readonly envHalfWidth: number;
   /** Time-smoothed spectrum (dB). A single frame of noise has random +/-6 dB bumps; averaging ~30 ms removes most of them. */
+  private readonly ridge: Float64Array;
   readonly smoothDb: Float64Array;
   private readonly smoothPower: Float64Array;
   private readonly alpha: number;
@@ -92,6 +93,7 @@ export class SpectrumAnalyzer {
     hop = size / 4,
     smoothingSec = 0.03,
   ) {
+    this.ridge = new Float64Array(size / 2 + 1);
     this.smoothDb = new Float64Array(size / 2 + 1);
     this.smoothPower = new Float64Array(size / 2 + 1);
     this.alpha = 1 - Math.exp(-hop / sampleRate / smoothingSec);
@@ -104,8 +106,8 @@ export class SpectrumAnalyzer {
     this.db = new Float64Array(this.bins);
     this.env = new Float64Array(this.bins);
     this.prefix = new Float64Array(this.bins + 1);
-    // Envelope smoothing width of about +/-180 Hz: wide enough to ignore a resonance, narrow enough to follow the noise colour.
-    this.envHalfWidth = Math.max(3, Math.round(180 / this.binHz));
+    // Envelope smoothing width of about +/-360 Hz: wide enough to ignore a resonance, narrow enough to follow the noise colour.
+    this.envHalfWidth = Math.max(3, Math.round(360 / this.binHz));
   }
 
   /** Analyse one frame. Results are in this.db (dB re full scale sine). */
@@ -150,7 +152,9 @@ export class SpectrumAnalyzer {
   /** Local maxima in [loHz, hiHz] that stand out from the envelope by at least minProminence dB, strongest first. */
   peaks(loHz: number, hiHz: number, minProminence: number, maxPeaks = 8): Peak[] {
     this.computeEnvelope();
-    const { smoothDb: db, env, binHz } = this;
+    const { smoothDb: values, ridge: db, env, binHz } = this;
+    // Average adjacent bins to follow broad glass resonances through fine splash peaks.
+    for (let k = 1; k < this.bins - 1; k++) db[k] = (values[k - 1] + 2 * values[k] + values[k + 1]) / 4;
     const lo = Math.max(2, Math.floor(loHz / binHz));
     const hi = Math.min(this.bins - 3, Math.ceil(hiHz / binHz));
     const out: Peak[] = [];

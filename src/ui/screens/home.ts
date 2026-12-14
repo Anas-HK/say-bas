@@ -27,11 +27,11 @@ export async function homeScreen(root: HTMLElement): Promise<void> {
     {
       href: '#/pour',
       class: 'start',
-      'aria-label': `Start. Put the phone next to the cup, then pour. Say Bas will say stop at ${level.name}.`,
+      'aria-label': `Start. Cold water only. Wait for the cue. Target ${level.name}.`,
     },
     h('span', { class: 'start-ring', 'aria-hidden': 'true' }),
     h('span', { class: 'start-text' }, 'Start'),
-    h('span', { class: 'start-sub' }, 'then pour'),
+    h('span', { class: 'start-sub' }, 'wait for cue'),
   );
 
   const untaught = cup.id === 'default';
@@ -41,11 +41,11 @@ export async function homeScreen(root: HTMLElement): Promise<void> {
       'section',
       { class: 'home' },
       h('h1', { class: 'brand', tabindex: '-1' }, h('span', { class: 'brand-mark', 'aria-hidden': 'true' }), 'Say Bas'),
-      h('p', { class: 'tagline' }, 'Pour without looking. Your phone says stop before the cup is full.'),
+      h('p', { class: 'tagline' }, 'Cold water only. Wait for the cue, then pour slowly. The alert can miss. Keep checking the level.'),
       start,
       cupLine,
       untaught
-        ? h('p', { class: 'hint' }, 'Tip: teach Say Bas your own cup once for a more exact stop. ', h('a', { href: '#/teach' }, 'Teach a cup'))
+        ? h('p', { class: 'hint' }, 'The default level is an estimate. ', h('a', { href: '#/teach' }, 'Teach a cup'))
         : null,
       h(
         'nav',

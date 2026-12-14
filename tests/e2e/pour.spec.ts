@@ -18,7 +18,7 @@ test('a full pour through the microphone path: ready, tracking, STOP, rating, lo
   await page.getByRole('link', { name: /^Start\./ }).click();
   const status = page.getByTestId('status');
   await expect(status).toContainText('Pour now', { timeout: 15_000 });
-  await expect(status).toContainText('Keep pouring', { timeout: 15_000 });
+  await expect(status).toContainText('Tracking the tone', { timeout: 15_000 });
   expect(await axe(page)).toEqual([]);
   await expect(status).toContainText('STOP', { timeout: 15_000 });
   expect(await axe(page)).toEqual([]);

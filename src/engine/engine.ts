@@ -121,6 +121,9 @@ export class PourEngine {
   readonly events: EngineEvent[] = [];
 
   private readonly opts: Required<Pick<EngineOptions, 'noPourSec'>> & EngineOptions;
+  private previous = 0;
+  private inputCount = 0;
+  private outputCount = 0;
   private readonly framer: Framer;
   private readonly analyzer: SpectrumAnalyzer;
   private readonly detector: PourDetector;
@@ -152,17 +155,18 @@ export class PourEngine {
   private calibrationPeaks: number[][] = [];
 
   constructor(options: EngineOptions) {
+    if (!Number.isFinite(options.sampleRate) || options.sampleRate < 8000) throw new RangeError('Invalid sample rate');
     this.opts = { noPourSec: 30, ...options };
-    this.fftSize = fftSizeFor(options.sampleRate);
+    this.fftSize = fftSizeFor(48000);
     this.hop = this.fftSize / 4;
-    this.framer = new Framer(this.fftSize, this.hop, options.sampleRate);
-    this.analyzer = new SpectrumAnalyzer(this.fftSize, options.sampleRate);
+    this.framer = new Framer(this.fftSize, this.hop, 48000);
+    this.analyzer = new SpectrumAnalyzer(this.fftSize, 48000);
     this.detector = new PourDetector({
       ...DEFAULT_DETECTOR,
       onsetDb: SENSITIVITY_ONSET_DB[options.sensitivity],
       ...options.detector,
     });
-    this.tracker = new ResonanceTracker({ ...DEFAULT_TRACKER, ...options.tracker });
+    this.tracker = new ResonanceTracker({ ...DEFAULT_TRACKER, ...options.tracker }, options.targetHz);
     if (options.emptyHz) this.startLeff = this.c / (4 * options.emptyHz);
   }
 
@@ -180,7 +184,24 @@ export class PourEngine {
 
   push(samples: ArrayLike<number>): void {
     if (this.state === 'done') return;
-    this.framer.push(samples, (frame, t) => this.processFrame(frame, t));
+    // Keep FFT bins, overlap and filter gains independent of microphone rate. Interpolate
+    // across chunk boundaries using integer sample counters so long sessions never drift.
+    const rate = this.opts.sampleRate;
+    const accept = (frame: Float64Array, t: number) => this.processFrame(frame, t);
+    if (rate === 48000) return this.framer.push(samples, accept);
+    const out = new Float32Array(Math.ceil(samples.length * 48000 / rate) + 1);
+    let n = 0;
+    for (let i = 0; i < samples.length; i++) {
+      const x = samples[i];
+      while (this.outputCount * rate <= this.inputCount * 48000) {
+        const offset = this.inputCount - this.outputCount * rate / 48000;
+        out[n++] = x + (this.previous - x) * offset;
+        this.outputCount++;
+      }
+      this.previous = x;
+      this.inputCount++;
+    }
+    this.framer.push(out.subarray(0, n), accept);
   }
 
   /** Ends the session early (the user pressed Finish). Emits pourEnd if a pour was in progress. */
@@ -197,6 +218,7 @@ export class PourEngine {
   }
 
   private processFrame(frame: Float64Array, t: number): void {
+    if (this.state === 'done') return;
     const opts = this.opts;
     const tr = { ...DEFAULT_TRACKER, ...opts.tracker };
     this.analyzer.analyse(frame);
@@ -206,7 +228,7 @@ export class PourEngine {
     const peaks = this.analyzer.peaks(tr.bandMinHz, tr.bandMaxHz, tr.minProminence);
 
     const ev = this.detector.update(t, energyDb, suppressed);
-    if (this.state === 'calibrating') {
+    if (!suppressed && this.state === 'calibrating') {
       this.calibrationPeaks.push(peaks.filter((p) => p.prominence >= 8).map((p) => p.hz));
     }
     if (ev?.type === 'calibrated') {
@@ -234,7 +256,7 @@ export class PourEngine {
 
     let timeToTarget: number | null = null;
     let progress: number | null = null;
-    if (this.pourStartT !== null && this.state !== 'done') {
+    if (this.pourStartT !== null) {
       ({ timeToTarget, progress } = this.trackPour(t, peaks, beep, suppressed));
     }
 
@@ -307,6 +329,7 @@ export class PourEngine {
     if (this.detector.phase === 'pouring') this.pourFrames++;
 
     if (point) {
+      if (!wasLocked) this.predictor.reset();
       this.trackedFrames++;
       this.lastLockedT = t;
       this.lostSent = false;
@@ -341,13 +364,19 @@ export class PourEngine {
 
     const locked = this.tracker.locked;
     const lockedFor = locked && this.tracker.lockT !== null ? t - this.tracker.lockT : 0;
+    // Require a sustained rise, not one loud splash or a stationary appliance.
+    // Sparse noise matches can fit a steep line. Require consistent tracking across
+    // the pour or a dense recent second. A previously strong tone may fade near the rim.
+    const credible = this.trackedFrames >= this.pourFrames * 0.35 || (fit?.points ?? 0) >= 50;
+    const rising = credible && lockedFor >= 0.55 && fit && fit.points >= 14 && fit.leffNow > 0 &&
+      -fit.slope > Math.max(0.002, fit.rmse * 2);
     // Remember the fill line while the cup tone is followed firmly (a clear peak, a filling cup).
-    if (point && locked && lockedFor >= 0.35 && this.tracker.currentConfidence >= 0.5 && fit && fit.slope < -0.0008) {
+    if (point && rising && this.tracker.currentConfidence >= 0.5 && fit) {
       this.lastGood = { t, fit };
     }
 
     // Only while liquid is audibly going in: a pause or the end of the pour never triggers a stop.
-    if (target !== null && this.stopT === null && this.detector.pourAudible) {
+    if (target !== null && this.stopT === null && !suppressed && this.detector.pourAudible) {
       const due = opts.reactionSec + PROCESSING_DELAY_SEC;
       // If the tone fades or the tracker drifts onto splash noise, the last firm fill line, carried
       // forward, still knows roughly when the cup will reach the level. The earlier estimate wins:
@@ -360,15 +389,15 @@ export class PourEngine {
       }
       const recent = this.trackHistory.slice(-3).map((p) => p.hz);
       const nowHz = opts.predictive && fit ? this.c / (4 * fit.leffNow) : (median(recent) ?? 0);
-      if (locked && lockedFor >= 0.25 && nowHz >= target) {
+      if (rising && nowHz >= target) {
         this.fireStop(t, nowHz, 'reached', timeToTarget);
-      } else if (opts.predictive && locked && timeToTarget !== null && lockedFor >= 0.35 && timeToTarget <= due) {
+      } else if (opts.predictive && rising && timeToTarget !== null && timeToTarget <= due) {
         this.fireStop(t, nowHz, 'predict', timeToTarget);
       } else if (carried && carried.tt !== null && carried.tt <= due) {
         this.fireStop(t, carried.hz, 'predict', carried.tt);
       }
       if (!locked && carried) timeToTarget = carried.tt;
-      if (this.stopT === null && !this.nearSent && ((timeToTarget !== null && timeToTarget <= opts.nearSec) || (progress !== null && progress >= 0.75))) {
+      if (rising && this.stopT === null && !this.nearSent && ((timeToTarget !== null && timeToTarget <= opts.nearSec) || (progress !== null && progress >= 0.75))) {
         this.nearSent = true;
         this.state = 'near';
         this.emit({ type: 'near', t });

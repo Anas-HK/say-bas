@@ -65,7 +65,7 @@ async function main() {
     await page.goto(`${BASE}#/`);
     await page.getByRole('link', { name: /^Start\./ }).click();
     const status = page.getByTestId('status');
-    await status.getByText('Keep pouring').waitFor({ timeout: 15000 });
+    await status.getByText('Tracking the tone').waitFor({ timeout: 15000 });
     await page.waitForTimeout(1500);
     await shot(page, '02a-pouring-synthetic');
     await status.getByText('STOP', { exact: true }).waitFor({ timeout: 15000 });

@@ -40,6 +40,8 @@ export const DEFAULT_SETTINGS: Settings = {
 
 const KEY = 'say-bas-settings-v1';
 
+let temporary: Settings | null = null;
+
 function storage(): Storage | null {
   try {
     return typeof localStorage !== 'undefined' ? localStorage : null;
@@ -49,7 +51,9 @@ function storage(): Storage | null {
 }
 
 export function loadSettings(): Settings {
-  const raw = storage()?.getItem(KEY);
+  if (temporary) return temporary;
+  let raw: string | null | undefined;
+  try { raw = storage()?.getItem(KEY); } catch { return { ...DEFAULT_SETTINGS }; }
   if (!raw) return { ...DEFAULT_SETTINGS };
   try {
     const parsed = JSON.parse(raw) as Partial<Settings>;
@@ -60,7 +64,14 @@ export function loadSettings(): Settings {
 }
 
 export function saveSettings(s: Settings): void {
-  storage()?.setItem(KEY, JSON.stringify(s));
+  const target = storage();
+  temporary = s;
+  try {
+    if (target) {
+      target.setItem(KEY, JSON.stringify(s));
+      temporary = null;
+    }
+  } catch { /* Keep the current session usable if persistent storage is disabled. */ }
 }
 
 export function updateSettings(patch: Partial<Settings>): Settings {
