@@ -3,6 +3,7 @@
   "label": "Real recording (Freesound, public domain)",
   "synthetic": false,
   "targetHz": 1400,
+  "pourWindow": [1.16, 8.48],
   "reactionSec": 0.6,
   "reachedTargetSec": null,
   "reachedTargetSource": "not measured: this is someone else's glass",

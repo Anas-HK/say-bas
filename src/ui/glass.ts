@@ -1,13 +1,13 @@
 import { h } from './dom';
 
-// Illustration of progress toward the chosen pitch, never a volume measurement.
+// Illustration of the recorded pour, never a volume measurement.
 // Coordinates use a fixed design grid so the artwork can resize without changing layout.
 export class Glass {
   readonly el = h('canvas', { width: 1040, height: 740, class: 'glass', 'aria-hidden': 'true' });
   private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly c = this.el.getContext('2d')!;
 
-  paint(progress = 0.56, time = 0, flowing = false, stop = false): void {
+  paint(progress = 0.56, time = 0, flowing = false, stop = false, showTarget = true): void {
     const c = this.c;
     const motion = flowing && !this.reduced.matches;
     const y = 290 - 178 * Math.max(0, Math.min(1, progress));
@@ -57,9 +57,11 @@ export class Glass {
     c.fillStyle = linear(153, 0, 367, 0, ['#91e9ff55','#bcfcff12','#0b19272a','#c3ebff16','#9ddff640']);
     c.fill(cup);
     c.save(); c.clip(cup);
-    c.setLineDash([5, 5]);
-    line('M155 112H365', tint, 1.8);
-    c.setLineDash([]);
+    if (showTarget) {
+      c.setLineDash([5, 5]);
+      line('M155 112H365', tint, 1.8);
+      c.setLineDash([]);
+    }
     if (flowing) {
       const wobble = motion ? Math.sin(time * 13) * 3 : 0;
       line('M259 38Q261 80 ' + (260 + wobble) + ' ' + y, '#aefff7aa', 7);
@@ -91,6 +93,7 @@ export class Glass {
     c.strokeStyle = '#c5f7fbb8'; c.lineWidth = 2; c.stroke(cup);
     ellipse(260, 65, 107, 21, '#d9ffff', 2.4, '#d5ffff0d');
     ellipse(260, 66, 103, 18, '#d6ffff70');
+    if (!showTarget) return;
     line('M364 112H422', tint, 1.5);
     ellipse(364, 112, 4, 4, tint, 1, tint);
     c.font = 'bold 15px system-ui';

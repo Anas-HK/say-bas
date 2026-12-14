@@ -137,6 +137,11 @@ export class PourSession {
     return this.status === 'stop' || this.status === 'still';
   }
 
+  /** Recording clock, anchored to the first captured sample and paused with Web Audio. */
+  get playbackSeconds(): number {
+    return this.capture && this.ctxT0 !== null ? Math.max(0, this.capture.ctx.currentTime - this.ctxT0) : 0;
+  }
+
   get currentStatus(): StatusKey {
     return this.status;
   }

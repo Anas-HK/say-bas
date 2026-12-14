@@ -7,8 +7,13 @@ test('judge demo triggers during playback and discloses whether the level was me
   const errors = collectErrors(page);
   await page.addInitScript(() => {
     // Inspect the painted liquid top and actual short audio buffers, including any repeat.
-    const recording = { tops: [] as number[], cues: [] as number[] };
+    const recording = { beeps: 0, tops: [] as number[], cues: [] as number[] };
     Object.assign(window, { recording });
+    const oscillator = AudioContext.prototype.createOscillator;
+    AudioContext.prototype.createOscillator = function () {
+      recording.beeps++;
+      return oscillator.call(this);
+    };
     const fill = CanvasRenderingContext2D.prototype.fillRect;
     CanvasRenderingContext2D.prototype.fillRect = function (x, y, w, h) {
       if (this.canvas.classList.contains('glass') && this.fillStyle instanceof CanvasGradient && x === 151) {
@@ -45,7 +50,8 @@ test('judge demo triggers during playback and discloses whether the level was me
     expect(said).toBeLessThan(8.5);
     await expect(result).toContainText('The glass was never measured.');
     const recording = await page.evaluate(() =>
-      (window as unknown as { recording: { tops: number[]; cues: number[] } }).recording);
+      (window as unknown as { recording: { beeps: number; tops: number[]; cues: number[] } }).recording);
+    expect(recording.beeps).toBe(0);
     expect(recording.cues).toHaveLength(1);
     expect(recording.cues[0]).toBeCloseTo(1.23, 2);
     const tops = recording.tops;
@@ -54,7 +60,11 @@ test('judge demo triggers during playback and discloses whether the level was me
     // Canvas y decreases as the water rises. No draining or jumping between frames.
     const steps = tops.slice(1).map((y, i) => tops[i] - y);
     expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
-    expect(Math.max(...steps)).toBeLessThan(5);
+    expect(Math.max(...steps)).toBeLessThan(8);
+    // No stalled waterline in the interior of the pour.
+    const interior = tops.filter(y => y < 289 && y > 113);
+    expect(interior.length).toBeGreaterThan(30);
+    expect(interior.every((y, i) => i < 5 || y < interior[i - 5])).toBe(true);
   }
   expect(errors).toEqual([]);
 });

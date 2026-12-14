@@ -24,7 +24,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   onboarded: false,
-  beeps: true,
+  beeps: false,
   vibration: true,
   voice: true,
   stopSound: 'bas',

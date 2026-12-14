@@ -16,7 +16,7 @@
 2. Play the pour. The mint line is the estimated pitch. The red marker shows the predictive alert. The gold marker shows when a second copy of the engine, listening to the same samples, would alert by waiting for the target.
 3. Change reaction time from 0.6 to 1.0 seconds and play again. Listen for the earlier “Bas, stop” cue. The demo plays this phrase once per run. Live mode can repeat an alert if the person keeps pouring.
 
-The demo uses Frontmusic’s real glass recording. The 1,400 Hz target was chosen from the recording’s pitch range, without a measured water height. The comparison shows the difference between two software decisions. It cannot establish how full the glass was.
+The demo uses Frontmusic’s real glass recording. The illustration assumes steady flow from 1.16 to 8.48 seconds. Only the audio drives the pitch plot and alerts. The 1,400 Hz target was chosen from the recording’s pitch range, without a measured water height. The comparison shows the difference between two software decisions. It cannot establish how full the glass was.
 
 ## What testing changed
 
@@ -47,7 +47,7 @@ Design choices worth knowing:
 
 - **On-device physics.** Audio analysis needs no network or model download. On a laptop in Node each slice of sound takes well under a millisecond; speed on phones has not been measured yet.
 - **Voice processing off.** Phones clean up the microphone for calls, which would erase the cup's tone. Say Bas asks Chrome to turn that off and shows what was actually applied (Test Lab > Sound recorder).
-- **The phone hears itself, so Say Bas masks its own sounds.** With echo cancellation off, the speaker leaks into the microphone. Progress beeps are pitched at 250 Hz, below the 300 to 4000 Hz band where cups ring, and the tracker ignores their harmonics while they play. The start cue, spoken prompts, the spoken stop clip and the stop vibration are masked: the detector ignores those moments.
+- **The phone hears itself, so Say Bas masks its own sounds.** With echo cancellation off, the speaker leaks into the microphone. Optional progress beeps (off by default) are pitched at 250 Hz, below the 300 to 4000 Hz band where cups ring, and the tracker ignores their harmonics while they play. The start cue, spoken prompts, the spoken stop clip and the stop vibration are masked: the detector ignores those moments.
 - **The screen reader stays quiet while the microphone listens.** TalkBack speaks through the same speaker, and the microphone would take its voice for pouring. While listening, status changes are shown on screen and Say Bas speaks the few prompts that matter in its own masked voice. If voice prompts are off, only the short prompt goes to the screen reader, and the microphone ignores the time it takes to read it.
 
 ## Project layout

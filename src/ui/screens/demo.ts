@@ -8,6 +8,8 @@ import type { Cleanup } from '../router';
 
 export interface DemoMeta {
   file: string;
+  /** Audible stream boundaries for the illustration only. Never supplied to the engine. */
+  pourWindow?: [number, number];
   label: string;
   synthetic: boolean;
   targetHz: number;
@@ -48,9 +50,9 @@ export function demoScreen(root: HTMLElement): Cleanup {
 
   function show(meta: DemoMeta, wav: ReturnType<typeof decodeWav>) {
     const duration = wav.samples.length / wav.sampleRate;
-    const title = meta.synthetic ? 'Hear a simulated pour' : 'Hear a recorded pour';
+    const title = 'Can you hear a glass fill?';
     const glass = new Glass();
-    glass.paint(0);
+    glass.paint(0, 0, false, false, false);
     const chart = h('canvas', { width: 1000, height: 184, class: 'trace', 'aria-hidden': 'true' });
     const ctx = chart.getContext('2d')!;
     const tone = h('strong', {}, '— Hz');
@@ -73,14 +75,14 @@ export function demoScreen(root: HTMLElement): Cleanup {
     }, { class: 'btn btn-primary btn-big', id: 'demo-play' });
     const target = meta.targetHz.toLocaleString('en') + ' Hz';
     const source = meta.source ? h('a', { href: meta.source, target: '_blank', rel: 'noopener' }, meta.sourceLabel ?? 'Recording source') : null;
-    const caption = h('p', { class: 'demo-copy' }, '“Bas” means “enough” in Urdu. Listen for “Bas, stop” as the pitch rises. Does the alert beat the target tone?');
+    const caption = h('p', { class: 'demo-copy' }, 'Listen for “Bas, stop” as the pitch rises. Bas means “enough” in Urdu.');
     const heading = h('h1', { tabindex: '-1' }, title);
     const lab = h('div', { class: 'instrument' },
       h('div', { class: 'between' }, status, clock),
       glass.el,
       h('div', { class: 'between legend' }, h('span', {}, 'Cup tone ', tone), h('span', {}, 'Target ', h('strong', {}, target))),
       chart,
-      h('div', { class: 'caption' }, 'Glass shows peak progress. Line shows pitch.'),
+      h('div', { class: 'caption' }, 'Illustrated pour · Live pitch trace'),
     );
     stage.replaceChildren(
       h('header', { class: 'between mast' },
@@ -93,7 +95,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
         lab,
         h('div', { class: 'controls' },
           h('label', { class: 'between', for: 'lead' }, 'Reaction time', seconds), setting,
-          action, h('a', { href: '#/pour', class: 'try' }, 'Try with cold water →'))),
+          action)),
       h('details', {}, h('summary', {}, 'About this recording'), h('p', {}, meta.description, ' ', source)),
     );
     heading.focus({ preventScroll: true });
@@ -133,20 +135,16 @@ export function demoScreen(root: HTMLElement): Cleanup {
       let threshold: number | null = null;
       let last = 0;
       let progress = 0;
-      let highWater = 0;
-      let lastDraw = performance.now();
-      let lastFlow = -Infinity;
-      // A pitch dip does not drain the glass. Only the illustration is smoothed.
-      // The engine, raw trace, alerts and comparison times use unmodified observations.
-      const draw = (now: number) => {
-        const dt = Math.max(0, Math.min(.05, (now - lastDraw) / 1000));
-        lastDraw = now;
-        const gap = highWater - progress;
-        progress += Math.min(.48 * dt, gap * (1 - Math.exp(-dt / .14)));
-        glass.paint(progress, now / 1000, now - lastFlow < 250, !!stop);
+      // Water and stream share one playback clock. The illustration assumes steady flow.
+      // The pitch plot and both alert times still come exclusively from audio analysis.
+      const [start, end] = meta.pourWindow ?? [0, duration];
+      const draw = () => {
+        const t = session?.playbackSeconds ?? 0;
+        progress = Math.max(0, Math.min(1, (t - start) / (end - start)));
+        glass.paint(progress, t, t >= start && t < end, !!stop, false);
         animation = requestAnimationFrame(draw);
       };
-      glass.paint(0);
+      glass.paint(0, 0, false, false, false);
       animation = requestAnimationFrame(draw);
       let prev: { x: number; y: number } | null = null;
       const mark = (t: number, color: string) => {
@@ -155,7 +153,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
       };
       stage.scrollIntoView({ block: 'start' });
       session = new PourSession({
-        mode: 'demo', settings: { ...loadSettings(), sensitivity: 'normal', beeps: true, voice: false, vibration: false, stopSound: 'bas' },
+        mode: 'demo', settings: { ...loadSettings(), sensitivity: 'normal', beeps: false, voice: false, vibration: false, stopSound: 'bas' },
         targetHz: meta.targetHz, emptyHz: null, reactionSec: Number(setting.value), recording: wav, keepAudio: false,
       }, {
         onStatus: s => {
@@ -178,10 +176,6 @@ export function demoScreen(root: HTMLElement): Cleanup {
             ctx.lineTo(p.x, p.y); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.strokeStyle = '#72f8dd'; ctx.stroke();
             prev = p;
           }
-          if (f.trackHz !== null) {
-            lastFlow = performance.now();
-            if (f.progress !== null) highWater = Math.max(highWater, f.progress);
-          }
           if (f.t - last < .05) return;
           last = f.t;
           tone.textContent = (f.trackHz ? Math.round(f.trackHz).toLocaleString('en') : '—') + ' Hz';
@@ -191,14 +185,14 @@ export function demoScreen(root: HTMLElement): Cleanup {
           cancelAnimationFrame(animation);
           session = null;
           if (left) return;
-          glass.paint(progress, last, false, !!stop);
+          glass.paint(progress, last, false, !!stop, false);
           setting.disabled = false;
           action.textContent = 'Play again';
           stage.dataset.phase = 'done';
           status.textContent = cancelled ? 'Stopped' : o.error ? 'Playback failed' : 'Playback complete';
           if (cancelled) {
             resetChart();
-            glass.paint(0);
+            glass.paint(0, 0, false, false, false);
             clock.textContent = '0.0 / ' + duration.toFixed(1) + ' s';
             tone.textContent = '— Hz';
             return;
