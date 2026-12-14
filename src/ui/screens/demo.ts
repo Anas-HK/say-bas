@@ -74,7 +74,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
       } else play();
     }, { class: 'btn btn-primary btn-big', id: 'demo-play' });
     const target = meta.targetHz.toLocaleString('en') + ' Hz';
-    const source = meta.source ? h('a', { href: meta.source, target: '_blank', rel: 'noopener' }, meta.sourceLabel ?? 'Recording source') : null;
+    const pourBy = meta.source ? h('a', { href: meta.source, target: '_blank', rel: 'noopener' }, 'Frontmusic on Freesound') : 'Frontmusic on Freesound';
     const caption = h('p', { class: 'demo-copy' }, 'Listen for “Bas, stop” as the pitch rises. Bas means “enough” in Urdu.');
     const heading = h('h1', { tabindex: '-1' }, title);
     const lab = h('div', { class: 'instrument' },
@@ -96,7 +96,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
         h('div', { class: 'controls' },
           h('label', { class: 'between', for: 'lead' }, 'Reaction time', seconds), setting,
           action)),
-      h('details', {}, h('summary', {}, 'About this recording'), h('p', {}, meta.description, ' ', source)),
+      h('p', { class: 'caption demo-credit' }, 'Voice: Anas, who built Say Bas. Pour: a real recording by ', pourBy, ' (public domain), tested by us with Say Bas.'),
     );
     heading.focus({ preventScroll: true });
 
