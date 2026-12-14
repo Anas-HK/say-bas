@@ -23,11 +23,11 @@ export interface FeedbackOptions {
   vibration: boolean;
   voice: boolean;
   /** 'bas' and 'voice' play a recorded word ("Bas!" or "Stop!"); 'chime' plays two bright notes. */
-  stopSound: 'bas' | 'voice' | 'chime';
+  stopSound: 'bas' | 'voice' | 'chime' | 'demo';
 }
 
-/** The short spoken clip for each voice option. Kept under about 0.4 s: the microphone is masked while it plays. */
-const STOP_CLIPS = { bas: 'sounds/bas.wav', voice: 'sounds/stop.wav' } as const;
+/** Only live alerts must be short for microphone masking. The recording demo has no mic. */
+const STOP_CLIPS = { demo: 'demo/bas-stop.wav', bas: 'sounds/bas.wav', voice: 'sounds/stop.wav' } as const;
 
 export class Feedback {
   private beepTimes: number[] = [];

@@ -26,6 +26,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
   root.append(stage);
   let session: PourSession | null = null;
   let left = false;
+  let animation = 0;
   const abort = new AbortController();
   const load = async (file: string) => {
     const res = await fetch(new URL('demo/' + file, document.baseURI), { signal: abort.signal });
@@ -49,7 +50,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
     const duration = wav.samples.length / wav.sampleRate;
     const title = meta.synthetic ? 'Hear a simulated pour' : 'Hear a recorded pour';
     const glass = new Glass();
-    glass.paint();
+    glass.paint(0);
     const chart = h('canvas', { width: 1000, height: 184, class: 'trace', 'aria-hidden': 'true' });
     const ctx = chart.getContext('2d')!;
     const tone = h('strong', {}, '— Hz');
@@ -72,14 +73,14 @@ export function demoScreen(root: HTMLElement): Cleanup {
     }, { class: 'btn btn-primary btn-big', id: 'demo-play' });
     const target = meta.targetHz.toLocaleString('en') + ' Hz';
     const source = meta.source ? h('a', { href: meta.source, target: '_blank', rel: 'noopener' }, meta.sourceLabel ?? 'Recording source') : null;
-    const caption = h('p', { class: 'demo-copy' }, 'Hear the pitch rise as water pours. “Bas!” means “enough” in Urdu. Can the app say it before the target tone?');
+    const caption = h('p', { class: 'demo-copy' }, '“Bas” means “enough” in Urdu. Listen for “Bas, stop” as the pitch rises. Does the alert beat the target tone?');
     const heading = h('h1', { tabindex: '-1' }, title);
     const lab = h('div', { class: 'instrument' },
       h('div', { class: 'between' }, status, clock),
       glass.el,
       h('div', { class: 'between legend' }, h('span', {}, 'Cup tone ', tone), h('span', {}, 'Target ', h('strong', {}, target))),
       chart,
-      h('div', { class: 'caption' }, 'Estimated progress toward the target pitch'),
+      h('div', { class: 'caption' }, 'Glass shows peak progress. Line shows pitch.'),
     );
     stage.replaceChildren(
       h('header', { class: 'between mast' },
@@ -132,6 +133,21 @@ export function demoScreen(root: HTMLElement): Cleanup {
       let threshold: number | null = null;
       let last = 0;
       let progress = 0;
+      let highWater = 0;
+      let lastDraw = performance.now();
+      let lastFlow = -Infinity;
+      // A pitch dip does not drain the glass. Only the illustration is smoothed.
+      // The engine, raw trace, alerts and comparison times use unmodified observations.
+      const draw = (now: number) => {
+        const dt = Math.max(0, Math.min(.05, (now - lastDraw) / 1000));
+        lastDraw = now;
+        const gap = highWater - progress;
+        progress += Math.min(.48 * dt, gap * (1 - Math.exp(-dt / .14)));
+        glass.paint(progress, now / 1000, now - lastFlow < 250, !!stop);
+        animation = requestAnimationFrame(draw);
+      };
+      glass.paint(0);
+      animation = requestAnimationFrame(draw);
       let prev: { x: number; y: number } | null = null;
       const mark = (t: number, color: string) => {
         ctx.fillStyle = color;
@@ -162,23 +178,27 @@ export function demoScreen(root: HTMLElement): Cleanup {
             ctx.lineTo(p.x, p.y); ctx.lineWidth = 6; ctx.lineCap = 'round'; ctx.strokeStyle = '#72f8dd'; ctx.stroke();
             prev = p;
           }
+          if (f.trackHz !== null) {
+            lastFlow = performance.now();
+            if (f.progress !== null) highWater = Math.max(highWater, f.progress);
+          }
           if (f.t - last < .05) return;
           last = f.t;
-          if (f.progress !== null && f.trackHz !== null) progress += (f.progress - progress) * .32;
-          glass.paint(progress, f.t, f.trackHz !== null, !!stop);
           tone.textContent = (f.trackHz ? Math.round(f.trackHz).toLocaleString('en') : '—') + ' Hz';
           clock.textContent = Math.min(duration, f.t).toFixed(1) + ' / ' + duration.toFixed(1) + ' s';
         },
         onDone: o => {
+          cancelAnimationFrame(animation);
           session = null;
           if (left) return;
+          glass.paint(progress, last, false, !!stop);
           setting.disabled = false;
           action.textContent = 'Play again';
           stage.dataset.phase = 'done';
           status.textContent = cancelled ? 'Stopped' : o.error ? 'Playback failed' : 'Playback complete';
           if (cancelled) {
             resetChart();
-            glass.paint();
+            glass.paint(0);
             clock.textContent = '0.0 / ' + duration.toFixed(1) + ' s';
             tone.textContent = '— Hz';
             return;
@@ -194,7 +214,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
             if (meta.reachedTargetSec !== null) {
               result.append(h('p', {}, 'The water reached the stop level at ' + meta.reachedTargetSec.toFixed(2) + ' s (' + meta.reachedTargetSource + ').'));
             } else {
-              result.append(h('p', { class: 'muted' }, 'This shows when the alert sounded, not how close to the level it was. Try a different reaction time.'));
+              result.append(h('p', { class: 'muted' }, 'The glass was never measured. This compares alert timing only. Try another reaction time.'));
             }
           }
           result.setAttribute('aria-label', heading.textContent + '. ' + result.innerText);
@@ -209,6 +229,7 @@ export function demoScreen(root: HTMLElement): Cleanup {
   void open();
   return () => {
     left = true;
+    cancelAnimationFrame(animation);
     abort.abort();
     void session?.finish();
   };

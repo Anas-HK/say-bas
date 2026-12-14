@@ -14,7 +14,7 @@
 
 1. Open the [demo](https://anas-hk.github.io/say-bas/#/demo) on a laptop or phone with sound on. No microphone permission is needed.
 2. Play the pour. The mint line is the estimated pitch. The red marker shows the predictive alert. The gold marker shows when a second copy of the engine, listening to the same samples, would alert by waiting for the target.
-3. Change reaction time from 0.6 to 1.0 seconds and play again. Listen for the earlier cue. A repeat means the recorded person kept pouring.
+3. Change reaction time from 0.6 to 1.0 seconds and play again. Listen for the earlier “Bas, stop” cue. The demo plays this phrase once per run. Live mode can repeat an alert if the person keeps pouring.
 
 The demo uses Frontmusic’s real glass recording. The 1,400 Hz target was chosen from the recording’s pitch range, without a measured water height. The comparison shows the difference between two software decisions. It cannot establish how full the glass was.
 
@@ -94,11 +94,12 @@ The workflow in `.github/workflows/ci.yml` runs every test on each push and depl
 ## Credits
 
 - Physics background: Bagad, Tapaswi, Snoek and Zisserman, *The Sound of Water: Inferring Physical Properties from Pouring Liquids*, ICASSP 2025 ([project](https://github.com/bpiyush/SoundOfWater)). The idea is credited; no code, data or models are used. That work infers properties after the fact with a trained model; Say Bas predicts the stop live, on the phone, with no model.
-- Stop voice clips ("Bas!" and "Stop!"): generated offline with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (MIT), voices hm_psi (Hindi; "bas" is the same word in Urdu) and af_bella, then trimmed to about 0.3 s.
+- The bilingual demo cue is a trimmed, level-adjusted recording supplied for this project.
+- Live stop voice clips ("Bas!" and "Stop!"): generated offline with Kokoro-82M (Apache-2.0, https://huggingface.co/hexgrad/Kokoro-82M) through kokoro-onnx (MIT), voices hm_psi (Hindi; "bas" is the same word in Urdu) and af_bella, then trimmed to about 0.3 s.
 - Judge demo recording: "Pouring water into a glass" by Frontmusic, https://freesound.org/people/Frontmusic/sounds/817350/, CC0 1.0 (public domain). Converted to WAV with FFmpeg; one second of its own quiet ending is played before it.
 - Open-source tools (development only; no third-party code ships in the app): Vite (MIT), TypeScript (Apache-2.0), Vitest (MIT), Playwright (Apache-2.0), axe-core and @axe-core/playwright (MPL-2.0), fake-indexeddb (Apache-2.0), ESLint and typescript-eslint (MIT), tsx (MIT), FFmpeg (LGPL/GPL, used offline to convert audio).
 - AI assistance from Claude Code and Codex helped implement, test and document the prototype. Product choices included the English interface, the Urdu cue and voice selection, and using real audio for the demo.
-- The [development recordings](docs/RECORDINGS.md) are credited individually. Only the demo recording ships with the app alongside the generated voice clips.
+- The [development recordings](docs/RECORDINGS.md) are credited individually. The app includes the glass recording, the bilingual demo cue and the generated live cues.
 
 ## Licence
 

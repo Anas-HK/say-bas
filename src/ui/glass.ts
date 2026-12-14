@@ -4,11 +4,12 @@ import { h } from './dom';
 // Coordinates use a fixed design grid so the artwork can resize without changing layout.
 export class Glass {
   readonly el = h('canvas', { width: 1040, height: 740, class: 'glass', 'aria-hidden': 'true' });
+  private readonly reduced = matchMedia('(prefers-reduced-motion: reduce)');
   private readonly c = this.el.getContext('2d')!;
 
   paint(progress = 0.56, time = 0, flowing = false, stop = false): void {
     const c = this.c;
-    const motion = flowing && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = flowing && !this.reduced.matches;
     const y = 290 - 178 * Math.max(0, Math.min(1, progress));
     const tint = stop ? '#ff7663' : '#ffbf56';
     const ellipse = (x: number, y: number, rx: number, ry: number, stroke: string, width = 1, fill?: string | CanvasGradient) => {
@@ -59,7 +60,7 @@ export class Glass {
     c.setLineDash([5, 5]);
     line('M155 112H365', tint, 1.8);
     c.setLineDash([]);
-    if (flowing && !stop) {
+    if (flowing) {
       const wobble = motion ? Math.sin(time * 13) * 3 : 0;
       line('M259 38Q261 80 ' + (260 + wobble) + ' ' + y, '#aefff7aa', 7);
       line('M257 38V' + y, '#ffffffbb', 1.2);

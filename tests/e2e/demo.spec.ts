@@ -5,6 +5,23 @@ test.use({ launchOptions: { args: ['--autoplay-policy=no-user-gesture-required']
 
 test('judge demo triggers during playback and discloses whether the level was measured', async ({ page }) => {
   const errors = collectErrors(page);
+  await page.addInitScript(() => {
+    // Inspect the painted liquid top and actual short audio buffers, including any repeat.
+    const recording = { tops: [] as number[], cues: [] as number[] };
+    Object.assign(window, { recording });
+    const fill = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function (x, y, w, h) {
+      if (this.canvas.classList.contains('glass') && this.fillStyle instanceof CanvasGradient && x === 151) {
+        recording.tops.push(y);
+      }
+      fill.call(this, x, y, w, h);
+    };
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...args) {
+      if (this.buffer && this.buffer.duration < 3) recording.cues.push(this.buffer.duration);
+      start.apply(this, args);
+    };
+  });
   await presetSettings(page);
   await page.goto('./#/demo');
   await expect(page.getByTestId('demo-label')).toContainText(/Synthetic|Real/);
@@ -26,7 +43,18 @@ test('judge demo triggers during playback and discloses whether the level was me
     // while the water is still pouring (here 2 to 8.5 s into the recording), and say so honestly.
     expect(said).toBeGreaterThan(2);
     expect(said).toBeLessThan(8.5);
-    await expect(result).toContainText('not how close to the level it was');
+    await expect(result).toContainText('The glass was never measured.');
+    const recording = await page.evaluate(() =>
+      (window as unknown as { recording: { tops: number[]; cues: number[] } }).recording);
+    expect(recording.cues).toHaveLength(1);
+    expect(recording.cues[0]).toBeCloseTo(1.23, 2);
+    const tops = recording.tops;
+    expect(tops[0]).toBeCloseTo(290);
+    expect(tops.at(-1)).toBeCloseTo(112, 0);
+    // Canvas y decreases as the water rises. No draining or jumping between frames.
+    const steps = tops.slice(1).map((y, i) => tops[i] - y);
+    expect(Math.min(...steps)).toBeGreaterThanOrEqual(0);
+    expect(Math.max(...steps)).toBeLessThan(5);
   }
   expect(errors).toEqual([]);
 });

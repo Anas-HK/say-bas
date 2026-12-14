@@ -194,7 +194,7 @@ export class PourSession {
       beeps: s.beeps && cfg.mode !== 'probe' && cfg.mode !== 'teach',
       vibration: s.vibration,
       voice: s.voice && cfg.mode !== 'probe',
-      stopSound: s.stopSound,
+      stopSound: cfg.mode === 'demo' ? 'demo' : s.stopSound,
     });
     this.feedback = feedback;
     void feedback.load();
@@ -319,6 +319,8 @@ export class PourSession {
         this.setStatus('stop', 'STOP', 'Stop pouring now.', { assertive: true });
         break;
       case 'stillPouring':
+        // The recorded pour cannot respond to our warning. Say the bilingual cue once.
+        if (mode === 'demo') break;
         fb?.stopAlert(true);
         this.setStatus('still', 'STOP POURING', 'The pouring sound is still audible.', { assertive: true });
         break;
